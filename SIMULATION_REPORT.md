@@ -1,6 +1,6 @@
 # Simulationsbericht OrderHub 2.0.0
 
-Stand: 2026-11-28, nach der zweiten Verbesserungsrunde. Alles ist committet.
+Stand: 2026-11-28, nach den Funktionen aus der dritten Runde (Notizen, Lieferanten, Vorlagen teilen, Erstellmenü, Verlängerungsgebühr, Steuerkonto, Sprache je Spieler). Alles ist committet.
 
 ## Umgebung
 
@@ -18,10 +18,11 @@ Alles liegt in `sim/` und ist mit `sim/run.sh` wiederholbar (`SIM_DB=mariadb sim
 
 | Lauf | Ergebnis |
 |---|---|
-| SQLite, Befehle, Rechte, Ereignisse, Neustart, Konfiguration | 166 von 166 bestanden |
+| SQLite, Befehle, Rechte, Ereignisse, Neustart, Konfiguration | 178 von 178 bestanden |
 | SQLite, harter Absturz (SIGKILL) während einer Lieferung, Recovery (`tools/e2e`) | 17 von 17 bestanden |
-| MariaDB, gleiche 153 Prüfungen | 166 von 166 bestanden |
-| `./gradlew spotlessApply build -x dependencyCheckAnalyze` | erfolgreich, 1190 Tests, 0 Fehler |
+| MariaDB, gleiche Prüfungen | 178 von 178 bestanden |
+| `./gradlew spotlessApply build -x dependencyCheckAnalyze` | erfolgreich, 1310 bestandene Testzeilen, 0 Fehler |
+| `./gradlew integrationTest` (MariaDB 11.4 im Docker-Container) | erfolgreich, 68 bestanden, 1 übersprungen (`aFailedStepLeavesNothingBehindOnSqlite`, gilt nur für SQLite) |
 
 Im Server-Log beider Läufe gibt es keine Exception und keine SEVERE-Zeile. Die Warnung "Can't keep up" kam nicht vor.
 
@@ -45,9 +46,16 @@ Ereignisse und Abläufe:
 
 Preisfilter im Markt (`min=`, `max=`, auch zusammen mit Sortierung und Suchtext, ungültige und vertauschte Grenzen werden abgelehnt), Drosselung schneller Abfragen (`orders.query-interval-ms`), `/orderadmin player`, `/orderadmin audit`, Systemzeile in `/orderadmin health`, Login-Hinweis für bald ablaufende Aufträge. Dazu die Platzhalter `market_highest_<item>`, `market_lowest_<item>`, `market_open_orders` und `claims_waiting` (nur durch Unit-Tests abgedeckt, PlaceholderAPI ist nicht installiert).
 
+## Neu in der dritten Runde
+
+Auf dem echten Server geprüft: Notiz und bevorzugte Lieferanten bei `/order create` (Eintrag in `order_notes` und `order_suppliers`, Anzeige in `/order info`), unbekannter Lieferant wird abgelehnt, `/order new` öffnet das Erstellmenü, `/order template share` und `import` mit Code, Ablehnung von `note=` in Vorlagen. Nur durch Unit- und Integrationstests abgedeckt, nicht im Simulationslauf: Verlängerungsgebühr, Steuerkonto, Review-Menü, Sprache je Spieler (die Simulation läuft mit englischer Server-Sprache und Bots ohne eigene Client-Sprache).
+
 ## Gefundene Fehler
 
 1. Eingabe der Menge im Chat. Bei `/order create` ohne Argumente prüfte das Plugin die Menge erst, nachdem auch der Preis eingegeben war. Eine Eingabe wie "abc" führte also zur Preisabfrage und erst danach zur Fehlermeldung. Ursache: `CreateFlow.start` rief `withQuantity` erst im zweiten Eingabeschritt auf. Behoben: die Menge wird sofort geprüft, bei Fehler kommt die Meldung und der Ablauf endet. Regressionstests: `CreateFlowTest.anInvalidQuantityTypedInChatIsRejectedBeforeThePricePrompt` und `aValidQuantityTypedInChatLeadsToThePricePrompt`.
+
+2. Die Bestätigungstexte von `/order renew <id> on|off` wurden nie angezeigt. Ursache: Die YAML-Schlüssel `on` und `off` liest YAML als Wahrheitswerte, der Spieler sah den Schlüsselnamen `renew.on`. Ein Test hatte genau diesen Fehler festgeschrieben. Behoben durch die Schlüssel `enabled` und `disabled` in allen neun Sprachen, mit Test, der solche Schlüssel in allen Nachrichtendateien ablehnt.
+3. Beim Bau der Verlängerungsgebühr zeigte ein Test, dass ein Auftrag mit nicht bezahlbarer Gebühr über den normalen Ablaufweg doch kostenlos verlängert worden wäre. Behoben: nach einer fehlgeschlagenen Gebührenabbuchung läuft der Auftrag ab und der Escrow wird erstattet (`RenewalFeeTest.anOwnerWhoCannotPayLetsTheOrderExpireWithARefund`).
 
 Weitere Abweichungen der ersten Läufe lagen im Testskript und nicht im Plugin: Der Start wurde gemeldet, bevor das Plugin fertig aktiviert war (das Plugin meldet "enabled" erst nach dem asynchronen Datenbankstart), `/order stats` und `/order history` zeigen ohne Daten einen Hinweis statt eines Menüs, die Ablehnung eines fremden Auftrags heißt "This is not your order.", und Paper zeigt Spielern ohne Recht für `/orderadmin` "Unknown or incomplete command", weil der Befehl für sie nicht sichtbar ist. Das ist das sichere Verhalten.
 

@@ -256,7 +256,7 @@ async function phaseCommands() {
   await check('/order renew <id> on zeigt den Text', p, `/order renew ${oid} on`, { msg: /Auto renew for order #\d+ is (on|off)|already has this setting/, no: /renew\.(on|off)/ });
   await check('/order create mit unbekanntem Lieferanten', p, '/order create 2 5 suppliers=NoSuchPlayerXyz', { msg: /Unknown player/, win: false });
   const wn = nextWindow(p);
-  p.chat('/order create 2 7 note=for_the_farm suppliers=SimAdmin');
+  p.chat('/order create 2 7 suppliers=SimAdmin note=for_the_farm');
   try { await wn; await p.clickWindow(11, 0, 0); await sleep(3000); } catch (e) { record('create mit Notiz: Menue', false, e.message); }
   const noted = db("select o.id, n.note from order_notes n join orders o on o.id=n.order_id");
   record('create mit Notiz: Notiz in der Datenbank', noted.length === 1 && /for_the_farm/.test(noted[0][1]), JSON.stringify(noted));
@@ -272,6 +272,7 @@ async function phaseCommands() {
   const code = (sh.text.match(/Code ([A-Z2-9]{8})/) || [])[1];
   await check('/order template import <falsch>', admin, '/order template import ABCDEFGH', { msg: /No shared template/ });
   if (code) await check('/order template import <code>', admin, `/order template import ${code}`, { msg: /Imported template shared/ });
+  await check('/order template delete shared (Aufraeumen)', p, '/order template delete shared', { msg: /Deleted/ });
   await check('/order template save note=x wird abgelehnt', p, '/order template save bad 3 9 note=x', { msg: /cannot be saved/ });
 
   // ---- Vorlagen
