@@ -56,7 +56,7 @@ public final class DeliveryFlow {
         loaded -> {
           if (loaded.order().isEmpty()) {
             player.sendMessage(
-                s.messages().prefixed("order.not-found", Messages.number("id", orderId)));
+                s.messages(player).prefixed("order.not-found", Messages.number("id", orderId)));
             return;
           }
           openMenu(player, loaded.order().get(), loaded.options(), 0);
@@ -82,17 +82,17 @@ public final class DeliveryFlow {
 
   private void openMenu(Player player, Order order, OrderOptions options, int prefill) {
     if (!order.status().acceptsDeliveries() || order.remaining() <= 0) {
-      player.sendMessage(s.messages().prefixed("order.not-active"));
+      player.sendMessage(s.messages(player).prefixed("order.not-active"));
       return;
     }
     if (order.owner().equals(player.getUniqueId())) {
-      player.sendMessage(s.messages().prefixed("delivery.own-order"));
+      player.sendMessage(s.messages(player).prefixed("delivery.own-order"));
       return;
     }
     Optional<ItemStack> template = ItemService.decode(s.codec(), order.item());
     if (template.isEmpty()) {
       s.logger().severe("order " + order.id() + " has unreadable item data");
-      player.sendMessage(s.messages().prefixed("general.database-error"));
+      player.sendMessage(s.messages(player).prefixed("general.database-error"));
       return;
     }
     ItemStack wanted = template.get();
@@ -100,7 +100,7 @@ public final class DeliveryFlow {
     Optional<PreparedTemplate> prepared = s.matcher().prepare(order.item());
     if (prepared.isEmpty()) {
       s.logger().severe("order " + order.id() + " has unreadable item data");
-      player.sendMessage(s.messages().prefixed("general.database-error"));
+      player.sendMessage(s.messages(player).prefixed("general.database-error"));
       return;
     }
     PreparedTemplate tpl = prepared.get();
@@ -200,7 +200,7 @@ public final class DeliveryFlow {
     int inMenu = count(menu.inputContents(), menu.template(), menu.tolerance());
     int available = Math.min(inMenu, order.remaining());
     if (available <= 0) {
-      player.sendMessage(s.messages().prefixed("delivery.nothing"));
+      player.sendMessage(s.messages(player).prefixed("delivery.nothing"));
       giveAll(player, menu.takeInputs());
       player.closeInventory();
       return;
@@ -246,7 +246,7 @@ public final class DeliveryFlow {
    */
   private void prepareOutcomeUnknown(
       Player player, DeliveryMenu menu, Order order, UUID supplier, String nonce) {
-    player.sendMessage(s.messages().prefixed("general.database-error"));
+    player.sendMessage(s.messages(player).prefixed("general.database-error"));
     closeAttempt(player, menu, order, supplier, nonce, 1);
   }
 
@@ -325,7 +325,8 @@ public final class DeliveryFlow {
   private void afterPrepare(Player player, DeliveryMenu menu, Order order, Step step) {
     if (!usable(step)) {
       player.sendMessage(
-          s.messages().prefixed(failureKey(step), Messages.number("min", order.minDelivery())));
+          s.messages(player)
+              .prefixed(failureKey(step), Messages.number("min", order.minDelivery())));
       if (step.storedByEngine()) {
         // Die Items liegen bereits als Rueckgabe in der Datenbank: Menue leeren, nicht doppeln.
         menu.takeInputs();
@@ -484,14 +485,14 @@ public final class DeliveryFlow {
       DeliveryEngine.CommitResult result) {
     player.closeInventory();
     if (result == null) {
-      player.sendMessage(s.messages().prefixed("delivery.processing"));
+      player.sendMessage(s.messages(player).prefixed("delivery.processing"));
       return;
     }
     switch (result.status()) {
       case COMMITTED, ALREADY_COMMITTED -> {
         long net = result.event() == null ? 0 : result.event().netPayout();
         player.sendMessage(
-            s.messages()
+            s.messages(player)
                 .prefixed(
                     "delivery.success",
                     Messages.number("quantity", quantity),
@@ -504,10 +505,10 @@ public final class DeliveryFlow {
         }
       }
       case REJECTED_ITEMS_RETURNED -> {
-        player.sendMessage(s.messages().prefixed("delivery.returned"));
+        player.sendMessage(s.messages(player).prefixed("delivery.returned"));
         new ParcelFlow(s, ParcelFlow.Kind.RETURN).claimAll(player);
       }
-      default -> player.sendMessage(s.messages().prefixed("delivery.processing"));
+      default -> player.sendMessage(s.messages(player).prefixed("delivery.processing"));
     }
   }
 
@@ -544,7 +545,7 @@ public final class DeliveryFlow {
             owner,
             () ->
                 owner.sendMessage(
-                    s.messages()
+                    s.messages(owner)
                         .prefixed(
                             completed ? "order.completed" : "notify.delivered",
                             Messages.number("id", order.id()),
@@ -559,7 +560,7 @@ public final class DeliveryFlow {
     if (rest > 0) {
       queueReturn(player.getUniqueId(), template, rest);
       player.sendMessage(
-          s.messages()
+          s.messages(player)
               .prefixed(
                   "delivery.stored-for-later",
                   Messages.number("quantity", rest),

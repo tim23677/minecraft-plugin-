@@ -30,16 +30,16 @@ public final class InsightsFlow {
         player,
         () -> s.insights().stats(player.getUniqueId()),
         stats -> {
-          player.sendMessage(s.messages().get("stats.header"));
+          player.sendMessage(s.messages(player).get("stats.header"));
           if (stats.isEmpty()) {
-            player.sendMessage(s.messages().prefixed("stats.empty"));
+            player.sendMessage(s.messages(player).prefixed("stats.empty"));
             return;
           }
           InsightsRepository.PlayerStats st = stats.get();
           long total = st.ordersCreated();
           int rate = total == 0 ? 0 : (int) Math.min(100, 100L * st.ordersCompleted() / total);
           player.sendMessage(
-              s.messages()
+              s.messages(player)
                   .get(
                       "stats.line",
                       Messages.number("created", st.ordersCreated()),
@@ -60,13 +60,13 @@ public final class InsightsFlow {
         player,
         () -> s.insights().deliveryHistory(player.getUniqueId(), 10),
         entries -> {
-          player.sendMessage(s.messages().get("history.header"));
+          player.sendMessage(s.messages(player).get("history.header"));
           if (entries.isEmpty()) {
-            player.sendMessage(s.messages().prefixed("history.empty"));
+            player.sendMessage(s.messages(player).prefixed("history.empty"));
           }
           for (JournalEntry e : entries) {
             player.sendMessage(
-                s.messages()
+                s.messages(player)
                     .get(
                         "history.line",
                         Messages.number("order", e.orderId() == null ? 0 : e.orderId()),
@@ -87,13 +87,13 @@ public final class InsightsFlow {
           player,
           () -> s.insights().favorites(player.getUniqueId()),
           list -> {
-            player.sendMessage(s.messages().get("favorites.header"));
+            player.sendMessage(s.messages(player).get("favorites.header"));
             if (list.isEmpty()) {
-              player.sendMessage(s.messages().prefixed("favorites.empty"));
+              player.sendMessage(s.messages(player).prefixed("favorites.empty"));
             }
             for (InsightsRepository.Favorite f : list) {
               player.sendMessage(
-                  s.messages()
+                  s.messages(player)
                       .get(
                           "favorites.line",
                           Messages.text("item", f.itemKey()),
@@ -107,7 +107,7 @@ public final class InsightsFlow {
     }
     ItemStack hand = player.getInventory().getItemInMainHand();
     if (hand.getType() == Material.AIR) {
-      player.sendMessage(s.messages().prefixed("reject.air"));
+      player.sendMessage(s.messages(player).prefixed("reject.air"));
       return;
     }
     String key = hand.getType().getKey().toString();
@@ -129,7 +129,7 @@ public final class InsightsFlow {
       case "alert" -> {
         if (args.length < 3) {
           player.sendMessage(
-              s.messages().prefixed("general.invalid-amount", Messages.text("input", "")));
+              s.messages(player).prefixed("general.invalid-amount", Messages.text("input", "")));
           return;
         }
         final long price;
@@ -137,12 +137,14 @@ public final class InsightsFlow {
           price = Money.parse(args[2]);
         } catch (NumberFormatException e) {
           player.sendMessage(
-              s.messages().prefixed("general.invalid-amount", Messages.text("input", args[2])));
+              s.messages(player)
+                  .prefixed("general.invalid-amount", Messages.text("input", args[2])));
           return;
         }
         if (price <= 0) {
           player.sendMessage(
-              s.messages().prefixed("general.invalid-amount", Messages.text("input", args[2])));
+              s.messages(player)
+                  .prefixed("general.invalid-amount", Messages.text("input", args[2])));
           return;
         }
         Async.supply(
@@ -152,7 +154,7 @@ public final class InsightsFlow {
             () -> s.insights().setAlert(player.getUniqueId(), key, price),
             ok ->
                 player.sendMessage(
-                    s.messages()
+                    s.messages(player)
                         .prefixed(
                             ok ? "favorites.alert-set" : "favorites.not-a-favorite",
                             Messages.component("item", name),
@@ -165,7 +167,7 @@ public final class InsightsFlow {
               () -> s.insights().setAlert(player.getUniqueId(), key, null),
               "favorites.alert-off",
               name);
-      default -> player.sendMessage(s.messages().prefixed("general.unknown-subcommand"));
+      default -> player.sendMessage(s.messages(player).prefixed("general.unknown-subcommand"));
     }
   }
 
@@ -178,7 +180,7 @@ public final class InsightsFlow {
         work,
         ok ->
             player.sendMessage(
-                s.messages()
+                s.messages(player)
                     .prefixed(ok ? key : "favorites.unchanged", Messages.component("item", name))),
         orphan -> {});
   }
@@ -204,10 +206,10 @@ public final class InsightsFlow {
           player,
           () -> s.insights().topItems(10),
           items -> {
-            player.sendMessage(s.messages().get("analytics.top-header"));
+            player.sendMessage(s.messages(player).get("analytics.top-header"));
             for (String item : items) {
               player.sendMessage(
-                  s.messages().get("analytics.top-line", Messages.text("item", item)));
+                  s.messages(player).get("analytics.top-line", Messages.text("item", item)));
             }
           },
           orphan -> {});
@@ -231,12 +233,12 @@ public final class InsightsFlow {
   }
 
   private void render(Player player, String itemKey, List<InsightsService.MarketView> views) {
-    player.sendMessage(s.messages().get("analytics.header", Messages.text("item", itemKey)));
+    player.sendMessage(s.messages(player).get("analytics.header", Messages.text("item", itemKey)));
     var demand = views.get(0).demand();
     if (demand.isPresent()) {
       var d = demand.get();
       player.sendMessage(
-          s.messages()
+          s.messages(player)
               .get(
                   "analytics.demand",
                   Messages.number("orders", d.orders()),
@@ -246,17 +248,17 @@ public final class InsightsFlow {
                   Messages.text("median", Money.format(d.medianUnitPrice())),
                   Messages.text("avg", Money.format(d.averageUnitPrice()))));
     } else {
-      player.sendMessage(s.messages().get("analytics.no-demand"));
+      player.sendMessage(s.messages(player).get("analytics.no-demand"));
     }
     for (InsightsService.MarketView v : views) {
       if (v.trades().isEmpty()) {
         player.sendMessage(
-            s.messages().get("analytics.no-trades", Messages.number("days", v.days())));
+            s.messages(player).get("analytics.no-trades", Messages.number("days", v.days())));
         continue;
       }
       var t = v.trades().get();
       player.sendMessage(
-          s.messages()
+          s.messages(player)
               .get(
                   "analytics.trades",
                   Messages.number("days", v.days()),
@@ -270,7 +272,7 @@ public final class InsightsFlow {
     if (week.recommendation().isPresent()) {
       var r = week.recommendation().get();
       player.sendMessage(
-          s.messages()
+          s.messages(player)
               .prefixed(
                   "market.recommendation",
                   Messages.text("item", itemKey),
@@ -279,7 +281,7 @@ public final class InsightsFlow {
                   Messages.number("trades", r.trades()),
                   Messages.number("days", week.days())));
     } else {
-      player.sendMessage(s.messages().prefixed("market.no-data"));
+      player.sendMessage(s.messages(player).prefixed("market.no-data"));
     }
   }
 }

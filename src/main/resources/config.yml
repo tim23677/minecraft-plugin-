@@ -9,6 +9,9 @@ server-id: "main"
 # Language of the player texts: en, de, fr, es, pl, pt-br, ru, tr or zh-cn.
 # The files messages_<language>.yml lie directly in plugins/OrderHub.
 language: "en"
+# true: chat messages to a player use the language of the player's game client (when OrderHub has
+# that language, otherwise the language above). Menu titles and item texts use the server language.
+language-per-player: false
 
 # Extra console output (no confidential data).
 debug: false

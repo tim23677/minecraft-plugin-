@@ -54,7 +54,7 @@ public final class ReviewMenu {
   /** Oeffnet die Liste. */
   public void open(Player player) {
     if (!player.hasPermission("orderhub.admin.transactions")) {
-      player.sendMessage(s.messages().prefixed("general.no-permission"));
+      player.sendMessage(s.messages(player).prefixed("general.no-permission"));
       return;
     }
     Async.supply(
@@ -64,7 +64,7 @@ public final class ReviewMenu {
         () -> admin.manualReview(LIST_LIMIT),
         entries -> showList(player, entries),
         orphan -> {},
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 
   private static String shortId(JournalEntry e) {
@@ -73,7 +73,7 @@ public final class ReviewMenu {
 
   private void showList(Player player, List<JournalEntry> entries) {
     if (entries.isEmpty()) {
-      player.sendMessage(s.messages().prefixed("review-menu.empty"));
+      player.sendMessage(s.messages(player).prefixed("review-menu.empty"));
       return;
     }
     List<Integer> slots = new ArrayList<>();
@@ -116,7 +116,7 @@ public final class ReviewMenu {
 
   private void actions(Player player, JournalEntry e) {
     if (!player.hasPermission("orderhub.admin.recovery")) {
-      player.sendMessage(s.messages().prefixed("general.no-permission"));
+      player.sendMessage(s.messages(player).prefixed("general.no-permission"));
       return;
     }
     ControlledMenu menu = new ControlledMenu(s.messages().get("review-menu.actions-title"), 3);
@@ -158,7 +158,7 @@ public final class ReviewMenu {
   private void reason(Player player, JournalEntry e, AdminService.Resolution how) {
     player.closeInventory();
     player.sendMessage(
-        s.messages()
+        s.messages(player)
             .prefixed(
                 "review-menu.prompt-reason",
                 Messages.text("cancel", s.settings().get().cancelWord())));
@@ -166,12 +166,12 @@ public final class ReviewMenu {
         player,
         s.settings().get().inputTimeoutSeconds(),
         text -> confirm(player, e, how, text),
-        () -> player.sendMessage(s.messages().prefixed("review-menu.cancelled")));
+        () -> player.sendMessage(s.messages(player).prefixed("review-menu.cancelled")));
   }
 
   private void confirm(Player player, JournalEntry e, AdminService.Resolution how, String reason) {
     if (!player.hasPermission("orderhub.admin.recovery")) {
-      player.sendMessage(s.messages().prefixed("general.no-permission"));
+      player.sendMessage(s.messages(player).prefixed("general.no-permission"));
       return;
     }
     Component title =
@@ -192,7 +192,7 @@ public final class ReviewMenu {
 
   private void resolve(Player player, JournalEntry e, AdminService.Resolution how, String reason) {
     if (!player.hasPermission("orderhub.admin.recovery")) {
-      player.sendMessage(s.messages().prefixed("general.no-permission"));
+      player.sendMessage(s.messages(player).prefixed("general.no-permission"));
       return;
     }
     String actor = player.getName();
@@ -203,7 +203,7 @@ public final class ReviewMenu {
         () -> admin.resolveReview(e.id(), how, actor, reason),
         r ->
             player.sendMessage(
-                s.messages()
+                s.messages(player)
                     .prefixed(
                         "admin.review-result",
                         Messages.text("tx", e.id().toString()),
@@ -212,6 +212,6 @@ public final class ReviewMenu {
                         Messages.text(
                             "refund", r.refundTx() == null ? "-" : r.refundTx().toString()))),
         orphan -> {},
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 }

@@ -41,13 +41,13 @@ public final class SellFlow {
   public void start(Player player, String amountArg) {
     ItemStack hand = player.getInventory().getItemInMainHand();
     if (hand.isEmpty()) {
-      player.sendMessage(s.messages().prefixed("sell.no-item"));
+      player.sendMessage(s.messages(player).prefixed("sell.no-item"));
       return;
     }
     OptionalInt wanted = parseAmount(amountArg, hand.getAmount());
     if (wanted.isEmpty()) {
       player.sendMessage(
-          s.messages().prefixed("general.invalid-amount", Messages.text("input", amountArg)));
+          s.messages(player).prefixed("general.invalid-amount", Messages.text("input", amountArg)));
       return;
     }
     String itemKey = hand.getType().getKey().toString();
@@ -81,7 +81,7 @@ public final class SellFlow {
                 .join(),
         candidates -> choose(player, sample, wanted.getAsInt(), candidates),
         orphan -> {},
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 
   /** Entity-Kontext: waehlt den besten passenden Auftrag und oeffnet die Vorschau. */
@@ -89,7 +89,7 @@ public final class SellFlow {
     // Die Hand kann sich seit dem Befehl geaendert haben: gleiche Art, sonst abbrechen.
     ItemStack hand = player.getInventory().getItemInMainHand();
     if (hand.isEmpty() || hand.getType() != sample.getType()) {
-      player.sendMessage(s.messages().prefixed("sell.hand-changed"));
+      player.sendMessage(s.messages(player).prefixed("sell.hand-changed"));
       return;
     }
     boolean anyOpen = !candidates.isEmpty();
@@ -111,7 +111,7 @@ public final class SellFlow {
       delivery.openPrefilled(player, order, c.options(), quantity);
       return;
     }
-    player.sendMessage(s.messages().prefixed(anyOpen ? "sell.none-fits" : "sell.no-order"));
+    player.sendMessage(s.messages(player).prefixed(anyOpen ? "sell.none-fits" : "sell.no-order"));
   }
 
   private int countMatching(

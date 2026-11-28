@@ -72,7 +72,7 @@ public final class ParcelFlow {
         parcels -> {
           if (parcels.isEmpty()) {
             if (!quiet) {
-              player.sendMessage(s.messages().prefixed("claim.nothing"));
+              player.sendMessage(s.messages(player).prefixed("claim.nothing"));
             }
             return;
           }
@@ -101,7 +101,7 @@ public final class ParcelFlow {
     }
     int capacity = ItemService.capacityFor(player, template.get());
     if (capacity <= 0) {
-      player.sendMessage(s.messages().prefixed("claim.full"));
+      player.sendMessage(s.messages(player).prefixed("claim.full"));
       after.accept(false);
       return;
     }
@@ -126,7 +126,7 @@ public final class ParcelFlow {
             engine().settle(orphan.reservation().journalId(), 0);
           }
         },
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 
   private void handover(
@@ -156,7 +156,7 @@ public final class ParcelFlow {
     String key = remainingAfter > 0 ? "claim.partial" : "claim.success";
     if (given > 0) {
       player.sendMessage(
-          s.messages()
+          s.messages(player)
               .prefixed(
                   key,
                   Messages.number("quantity", given),

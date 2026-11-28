@@ -127,7 +127,7 @@ public final class MarketFlow {
     OrderQuery.Cursor start = st.start;
     Filter f = st.filter;
     if (f.text() != null && !throttle.tryAcquire(player.getUniqueId())) {
-      player.sendMessage(s.messages().prefixed("market.search-slow"));
+      player.sendMessage(s.messages(player).prefixed("market.search-slow"));
       return;
     }
     int gen = st.generation.incrementAndGet();
@@ -160,7 +160,7 @@ public final class MarketFlow {
           }
         },
         orphan -> {},
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 
   private Component text(String key, String messageKey, TagResolver... resolvers) {
@@ -210,7 +210,7 @@ public final class MarketFlow {
     }
     controls(menu, player, st, l);
     if (page.isEmpty()) {
-      player.sendMessage(s.messages().prefixed("market.empty"));
+      player.sendMessage(s.messages(player).prefixed("market.empty"));
     }
     if (fresh) {
       s.menus().open(player, menu);
@@ -301,7 +301,7 @@ public final class MarketFlow {
   private void askSearch(Player player, State st) {
     player.closeInventory();
     player.sendMessage(
-        s.messages()
+        s.messages(player)
             .prefixed(
                 "market.search-prompt", Messages.text("cancel", s.settings().get().cancelWord())));
     chat.await(
@@ -311,7 +311,7 @@ public final class MarketFlow {
           String text = "-".equals(input.trim()) ? null : input;
           open(player, st.filter.withText(text));
         },
-        () -> player.sendMessage(s.messages().prefixed("create.cancelled")));
+        () -> player.sendMessage(s.messages(player).prefixed("create.cancelled")));
   }
 
   private static String nextCategoryKey(String current) {

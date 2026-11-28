@@ -49,13 +49,13 @@ public final class TemplateFlow {
       case "list" -> list(player);
       case "share" -> share(player, args);
       case "import" -> importShared(player, args);
-      default -> player.sendMessage(s.messages().prefixed("template.usage"));
+      default -> player.sendMessage(s.messages(player).prefixed("template.usage"));
     }
   }
 
   private boolean validName(Player player, String[] args) {
     if (args.length < 2 || !NAME.matcher(args[1]).matches()) {
-      player.sendMessage(s.messages().prefixed("template.usage"));
+      player.sendMessage(s.messages(player).prefixed("template.usage"));
       return false;
     }
     return true;
@@ -66,18 +66,19 @@ public final class TemplateFlow {
       return;
     }
     if (args.length < 4 || !args[2].matches("[0-9]{1,7}")) {
-      player.sendMessage(s.messages().prefixed("template.usage"));
+      player.sendMessage(s.messages(player).prefixed("template.usage"));
       return;
     }
     OptionFlags.Result flags =
         OptionFlags.parse(java.util.Arrays.asList(args).subList(4, args.length));
     if (!flags.ok()) {
       player.sendMessage(
-          s.messages().prefixed("create.options-invalid", Messages.text("input", flags.invalid())));
+          s.messages(player)
+              .prefixed("create.options-invalid", Messages.text("input", flags.invalid())));
       return;
     }
     if (flags.hasExtras()) {
-      player.sendMessage(s.messages().prefixed("template.no-extras"));
+      player.sendMessage(s.messages(player).prefixed("template.no-extras"));
       return;
     }
     int quantity = Integer.parseInt(args[2]);
@@ -86,7 +87,7 @@ public final class TemplateFlow {
       unit = Money.parse(args[3]);
     } catch (NumberFormatException e) {
       player.sendMessage(
-          s.messages().prefixed("general.invalid-amount", Messages.text("input", args[3])));
+          s.messages(player).prefixed("general.invalid-amount", Messages.text("input", args[3])));
       return;
     }
     if (quantity < 1
@@ -94,14 +95,14 @@ public final class TemplateFlow {
         || unit < s.limits().minPrice()
         || unit > s.limits().maxPrice()) {
       player.sendMessage(
-          s.messages().prefixed("general.invalid-amount", Messages.text("input", args[3])));
+          s.messages(player).prefixed("general.invalid-amount", Messages.text("input", args[3])));
       return;
     }
     ItemStack hand = player.getInventory().getItemInMainHand();
     var check = s.matcher().validateForOrder(hand);
     if (!check.valid()) {
       player.sendMessage(
-          s.messages().prefixed("create.item-rejected", Messages.text("reason", "invalid")));
+          s.messages(player).prefixed("create.item-rejected", Messages.text("reason", "invalid")));
       return;
     }
     final ItemSnapshot snapshot;
@@ -109,7 +110,7 @@ public final class TemplateFlow {
       snapshot = s.codec().encode(hand);
     } catch (ItemCodecException e) {
       player.sendMessage(
-          s.messages().prefixed("create.item-rejected", Messages.text("reason", "invalid")));
+          s.messages(player).prefixed("create.item-rejected", Messages.text("reason", "invalid")));
       return;
     }
     String name = args[1];
@@ -138,7 +139,7 @@ public final class TemplateFlow {
                     : s.messages()
                         .prefixed("template.limit", Messages.number("max", MAX_PER_PLAYER))),
         orphan -> {},
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 
   private void use(Player player, String[] args) {
@@ -154,14 +155,15 @@ public final class TemplateFlow {
         found -> {
           if (found.isEmpty()) {
             player.sendMessage(
-                s.messages().prefixed("template.not-found", Messages.text("name", name)));
+                s.messages(player).prefixed("template.not-found", Messages.text("name", name)));
             return;
           }
           OrderTemplate t = found.get();
           Optional<ItemStack> stack = ItemService.decode(s.codec(), t.item());
           if (stack.isEmpty()) {
             player.sendMessage(
-                s.messages().prefixed("create.item-rejected", Messages.text("reason", "invalid")));
+                s.messages(player)
+                    .prefixed("create.item-rejected", Messages.text("reason", "invalid")));
             return;
           }
           ItemStack sample = stack.get();
@@ -170,7 +172,7 @@ public final class TemplateFlow {
               player, t.item(), sample, t.quantity(), t.unitPrice(), t.options());
         },
         orphan -> {},
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 
   private void delete(Player player, String[] args) {
@@ -190,7 +192,7 @@ public final class TemplateFlow {
                     ? s.messages().prefixed("template.deleted", Messages.text("name", name))
                     : s.messages().prefixed("template.not-found", Messages.text("name", name))),
         orphan -> {},
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 
   private void list(Player player) {
@@ -201,14 +203,14 @@ public final class TemplateFlow {
         () -> s.storage().transact(uow -> uow.templates().list(player.getUniqueId())).join(),
         (List<OrderTemplate> all) -> {
           if (all.isEmpty()) {
-            player.sendMessage(s.messages().prefixed("template.empty"));
+            player.sendMessage(s.messages(player).prefixed("template.empty"));
             return;
           }
-          player.sendMessage(s.messages().prefixed("template.list-header"));
+          player.sendMessage(s.messages(player).prefixed("template.list-header"));
           for (OrderTemplate t : all) {
             Optional<ItemStack> stack = ItemService.decode(s.codec(), t.item());
             player.sendMessage(
-                s.messages()
+                s.messages(player)
                     .get(
                         "template.list-entry",
                         Messages.text("name", t.name()),
@@ -222,7 +224,7 @@ public final class TemplateFlow {
           }
         },
         orphan -> {},
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 
   /** Hoechstzahl gleichzeitig geteilter Vorlagen je Spieler. */
@@ -306,12 +308,12 @@ public final class TemplateFlow {
                               Messages.number("days", SHARE_VALID_MILLIS / (24 * 3_600_000L)));
                 }),
         orphan -> {},
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 
   private void importShared(Player player, String[] args) {
     if (args.length != 2 || !CODE.matcher(args[1].toUpperCase(Locale.ROOT)).matches()) {
-      player.sendMessage(s.messages().prefixed("template.import-usage"));
+      player.sendMessage(s.messages(player).prefixed("template.import-usage"));
       return;
     }
     String code = args[1].toUpperCase(Locale.ROOT);
@@ -348,17 +350,19 @@ public final class TemplateFlow {
                 .join(),
         result -> {
           if (result.isEmpty()) {
-            player.sendMessage(s.messages().prefixed("template.import-not-found"));
+            player.sendMessage(s.messages(player).prefixed("template.import-not-found"));
           } else if (result.get().equals("\u0000limit")) {
             player.sendMessage(
-                s.messages().prefixed("template.limit", Messages.number("max", MAX_PER_PLAYER)));
+                s.messages(player)
+                    .prefixed("template.limit", Messages.number("max", MAX_PER_PLAYER)));
           } else {
             player.sendMessage(
-                s.messages().prefixed("template.imported", Messages.text("name", result.get())));
+                s.messages(player)
+                    .prefixed("template.imported", Messages.text("name", result.get())));
           }
         },
         orphan -> {},
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 
   /** Ein Name, den der Spieler noch nicht benutzt: der Wunschname, sonst mit Zaehler. */
@@ -392,7 +396,7 @@ public final class TemplateFlow {
         () -> s.storage().transact(uow -> uow.templates().list(player.getUniqueId())).join(),
         (List<OrderTemplate> all) -> {
           if (all.isEmpty()) {
-            player.sendMessage(s.messages().prefixed("template.empty"));
+            player.sendMessage(s.messages(player).prefixed("template.empty"));
             return;
           }
           var menu =
@@ -409,7 +413,7 @@ public final class TemplateFlow {
           s.menus().open(player, menu);
         },
         orphan -> {},
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 
   private dev.orderhub.gui.Button button(OrderTemplate t) {

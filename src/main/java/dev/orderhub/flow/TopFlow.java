@@ -58,7 +58,7 @@ public final class TopFlow {
         try {
           stat = TopStat.valueOf(arg.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-          player.sendMessage(s.messages().prefixed("top.usage"));
+          player.sendMessage(s.messages(player).prefixed("top.usage"));
           return;
         }
       }
@@ -72,17 +72,17 @@ public final class TopFlow {
         () -> s.insights().top(chosen, shown),
         rows -> {
           if (rows.isEmpty()) {
-            player.sendMessage(s.messages().prefixed("top.empty"));
+            player.sendMessage(s.messages(player).prefixed("top.empty"));
             return;
           }
           player.sendMessage(
-              s.messages()
+              s.messages(player)
                   .prefixed(
                       "top.header", Messages.text("stat", chosen.name().toLowerCase(Locale.ROOT))));
           int rank = 1;
           for (var row : rows) {
             player.sendMessage(
-                s.messages()
+                s.messages(player)
                     .get(
                         "top.line",
                         Messages.number("rank", rank++),
@@ -91,7 +91,7 @@ public final class TopFlow {
           }
         },
         orphan -> {},
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 
   /** Geldkennzahlen mit zwei Nachkommastellen, Zaehler als ganze Zahl. */

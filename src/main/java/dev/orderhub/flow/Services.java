@@ -41,6 +41,13 @@ public record Services(
     InsightsService insights,
     DiscordService discord) {
 
+  /**
+   * Texte in der Sprache des Empfaengers: bei Spielern nach Client-Sprache (wenn eingeschaltet).
+   */
+  public Messages messages(org.bukkit.command.CommandSender who) {
+    return who instanceof org.bukkit.entity.Player p ? messages.forPlayer(p) : messages;
+  }
+
   /** Aktuelle Limits (Teil des Schnappschusses, der bei reload ausgetauscht wird). */
   public Limits limits() {
     return rates.get().limits();

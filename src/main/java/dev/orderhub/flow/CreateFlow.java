@@ -56,7 +56,7 @@ public final class CreateFlow {
     ValidationResult check = s.matcher().validateForOrder(hand);
     if (!check.valid()) {
       player.sendMessage(
-          s.messages()
+          s.messages(player)
               .prefixed(
                   "create.item-rejected",
                   Messages.text(
@@ -76,7 +76,7 @@ public final class CreateFlow {
       snapshot = s.codec().encode(hand);
     } catch (ItemCodecException e) {
       player.sendMessage(
-          s.messages().prefixed("create.item-rejected", Messages.text("reason", "invalid")));
+          s.messages(player).prefixed("create.item-rejected", Messages.text("reason", "invalid")));
       return;
     }
     ItemStack template = hand.clone();
@@ -87,7 +87,7 @@ public final class CreateFlow {
       return;
     }
     player.sendMessage(
-        s.messages()
+        s.messages(player)
             .prefixed("create.prompt-quantity", Messages.text("cancel", settings.cancelWord())));
     chat.await(
         player,
@@ -96,19 +96,19 @@ public final class CreateFlow {
           if (parseQuantity(q).isEmpty()) {
             // Wrong input is reported right away, the player does not type a price for nothing.
             player.sendMessage(
-                s.messages().prefixed("general.invalid-number", Messages.text("input", q)));
+                s.messages(player).prefixed("general.invalid-number", Messages.text("input", q)));
             return;
           }
           player.sendMessage(
-              s.messages()
+              s.messages(player)
                   .prefixed("create.prompt-price", Messages.text("cancel", settings.cancelWord())));
           chat.await(
               player,
               settings.inputTimeoutSeconds(),
               p -> withQuantity(player, snapshot, template, q, p, options, extras),
-              () -> player.sendMessage(s.messages().prefixed("create.cancelled")));
+              () -> player.sendMessage(s.messages(player).prefixed("create.cancelled")));
         },
-        () -> player.sendMessage(s.messages().prefixed("create.cancelled")));
+        () -> player.sendMessage(s.messages(player).prefixed("create.cancelled")));
   }
 
   private void withQuantity(
@@ -122,7 +122,7 @@ public final class CreateFlow {
     OptionalInt q = parseQuantity(qRaw);
     if (q.isEmpty()) {
       player.sendMessage(
-          s.messages().prefixed("general.invalid-number", Messages.text("input", qRaw)));
+          s.messages(player).prefixed("general.invalid-number", Messages.text("input", qRaw)));
       return;
     }
     final long unit;
@@ -130,7 +130,7 @@ public final class CreateFlow {
       unit = Money.parse(pRaw);
     } catch (NumberFormatException e) {
       player.sendMessage(
-          s.messages().prefixed("general.invalid-amount", Messages.text("input", pRaw)));
+          s.messages(player).prefixed("general.invalid-amount", Messages.text("input", pRaw)));
       return;
     }
     review(player, snapshot, template, q.getAsInt(), unit, options, extras);
@@ -147,7 +147,7 @@ public final class CreateFlow {
     ValidationResult check = s.matcher().validateForOrder(template);
     if (!check.valid()) {
       player.sendMessage(
-          s.messages()
+          s.messages(player)
               .prefixed(
                   "create.item-rejected",
                   Messages.text(
@@ -176,7 +176,7 @@ public final class CreateFlow {
     OptionalInt q = OptionalInt.of(quantityValue);
     if (unit < s.limits().minPrice() || unit > s.limits().maxPrice()) {
       player.sendMessage(
-          s.messages()
+          s.messages(player)
               .prefixed(
                   "create.price-out-of-range",
                   Messages.text("min", Money.format(s.limits().minPrice())),
@@ -186,7 +186,7 @@ public final class CreateFlow {
     var band = s.limits().priceBand(snapshot.itemKey());
     if (band != null && !band.contains(unit)) {
       player.sendMessage(
-          s.messages()
+          s.messages(player)
               .prefixed(
                   "create.price-band",
                   Messages.text("min", Money.format(band.min())),
@@ -195,7 +195,7 @@ public final class CreateFlow {
     }
     if (q.getAsInt() < 1 || q.getAsInt() > s.limits().maxQuantity()) {
       player.sendMessage(
-          s.messages()
+          s.messages(player)
               .prefixed(
                   "create.quantity-out-of-range",
                   Messages.number("max", s.limits().maxQuantity())));
@@ -219,7 +219,7 @@ public final class CreateFlow {
               return;
             }
             player.sendMessage(
-                s.messages()
+                s.messages(player)
                     .prefixed(
                         deviation == PriceCheck.Deviation.TOO_HIGH
                             ? "create.price-too-high"
@@ -228,7 +228,7 @@ public final class CreateFlow {
                         Messages.number("factor", factor)));
           },
           orphan -> {},
-          () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+          () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
       return;
     }
     confirmStep(player, snapshot, template, q.getAsInt(), unit, options, extras);
@@ -248,7 +248,7 @@ public final class CreateFlow {
     int feeBp = s.orders().createFeeBpFor(player::hasPermission);
     long fee = s.orders().quoteCreateFee(total, exempt, feeBp);
     player.sendMessage(
-        s.messages()
+        s.messages(player)
             .prefixed(
                 "create.summary",
                 Messages.number("quantity", quantity),
@@ -260,11 +260,11 @@ public final class CreateFlow {
         OptionFlags.describe(options, key -> s.messages().raw(OptionFlags.messageKey(key)));
     if (!optionText.isEmpty()) {
       player.sendMessage(
-          s.messages().prefixed("create.options", Messages.text("options", optionText)));
+          s.messages(player).prefixed("create.options", Messages.text("options", optionText)));
     }
     if (!extras.isEmpty()) {
       player.sendMessage(
-          s.messages()
+          s.messages(player)
               .prefixed(
                   "create.extras",
                   Messages.text("note", extras.note() == null ? "-" : extras.note()),
@@ -324,7 +324,7 @@ public final class CreateFlow {
     long waitMillis = cooldown.tryAcquire(player.getUniqueId(), settings.createCooldownSeconds());
     if (waitMillis > 0) {
       player.sendMessage(
-          s.messages()
+          s.messages(player)
               .prefixed("create.cooldown", Messages.number("seconds", (waitMillis + 999) / 1000)));
       return;
     }
@@ -382,7 +382,7 @@ public final class CreateFlow {
           afterCreated(player, template, snapshot, quantity, unit, result);
         }
         player.sendMessage(
-            s.messages()
+            s.messages(player)
                 .prefixed(
                     "create.success",
                     Messages.number("id", result.orderId() == null ? 0 : result.orderId()),
@@ -392,34 +392,34 @@ public final class CreateFlow {
       }
       case INSUFFICIENT_FUNDS ->
           player.sendMessage(
-              s.messages()
+              s.messages(player)
                   .prefixed(
                       "create.insufficient-funds",
                       Messages.text("total", Money.format(result.escrow() + result.fee())),
                       Messages.text("balance", "-")));
       case LIMIT_REACHED ->
           player.sendMessage(
-              s.messages()
+              s.messages(player)
                   .prefixed(
                       "create.limit-reached",
                       Messages.number("count", 0),
                       Messages.number("limit", s.limits().maxOpenOrders(player::hasPermission))));
       case DAILY_LIMIT ->
           player.sendMessage(
-              s.messages()
+              s.messages(player)
                   .prefixed(
                       "create.daily-limit", Messages.number("limit", s.limits().daily().orders())));
       case FEE_CHANGED ->
           player.sendMessage(
-              s.messages()
+              s.messages(player)
                   .prefixed(
                       "create.fee-changed", Messages.text("fee", Money.format(result.fee()))));
       case INVALID_PRICE, INVALID_QUANTITY, INVALID_AMOUNT ->
           player.sendMessage(
-              s.messages().prefixed("general.invalid-amount", Messages.text("input", "")));
+              s.messages(player).prefixed("general.invalid-amount", Messages.text("input", "")));
       case DB_UNAVAILABLE, FAILED_NEEDS_REVIEW, ECONOMY_UNCERTAIN ->
-          player.sendMessage(s.messages().prefixed("general.database-error"));
-      default -> player.sendMessage(s.messages().prefixed("general.busy"));
+          player.sendMessage(s.messages(player).prefixed("general.database-error"));
+      default -> player.sendMessage(s.messages(player).prefixed("general.busy"));
     }
   }
 
@@ -454,7 +454,7 @@ public final class CreateFlow {
                         online,
                         () ->
                             online.sendMessage(
-                                s.messages()
+                                s.messages(online)
                                     .prefixed(
                                         "notify.price-alert",
                                         Messages.number("quantity", quantity),

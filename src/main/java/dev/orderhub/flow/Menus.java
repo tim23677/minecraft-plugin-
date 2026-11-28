@@ -166,7 +166,7 @@ public final class Menus {
                     player,
                     () ->
                         player.sendMessage(
-                            s.messages()
+                            s.messages(player)
                                 .prefixed(
                                     r.ok()
                                         ? (pause ? "order.paused" : "order.resumed")
@@ -232,7 +232,7 @@ public final class Menus {
         45,
         parcels -> {
           if (parcels.isEmpty()) {
-            player.sendMessage(s.messages().prefixed("claim.nothing"));
+            player.sendMessage(s.messages(player).prefixed("claim.nothing"));
             return;
           }
           PagedMenu<ParcelRepository.Parcel> menu =

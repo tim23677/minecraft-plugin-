@@ -230,6 +230,7 @@ public class OrderHubPlugin extends JavaPlugin {
       getLogger().log(Level.FINE, "could not read bundled config.yml", e);
     }
     messages.load(loaded.language(), getDataFolder().toPath(), getClassLoader());
+    messages.perPlayer(loaded.languagePerPlayer(), getDataFolder().toPath(), getClassLoader());
     // Erst die Raten, dann die Einstellungen: jede Operation liest einen vollstaendigen Stand.
     this.rates.set(dev.orderhub.config.Rates.from(loaded));
     this.settings = loaded;

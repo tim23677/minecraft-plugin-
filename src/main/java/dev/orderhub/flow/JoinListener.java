@@ -37,7 +37,7 @@ public final class JoinListener implements Listener {
                   parcels -> {
                     if (!parcels.isEmpty()) {
                       player.sendMessage(
-                          s.messages()
+                          s.messages(player)
                               .prefixed(
                                   "notify.claims-waiting",
                                   Messages.number("count", parcels.size())));

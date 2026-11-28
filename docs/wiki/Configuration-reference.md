@@ -6,6 +6,7 @@ This page lists every option of `config.yml` with its default, its allowed value
 |---|---|---|---|---|
 | `server-id` | `main` | a-z, 0-9, hyphen, 1 to 32 characters | yes | Unique id of this server. Every server that shares a database needs its own id. Allowed: a-z, 0-9 and hyphen, at most 32 characters. Needs a restart. |
 | `language` | `en` | en, de, fr, es, pl, pt-br, ru, tr, zh-cn | no, /orderadmin reload | Language of the player texts: en, de, fr, es, pl, pt-br, ru, tr or zh-cn. The files messages_<language>.yml lie directly in plugins/OrderHub. |
+| `language-per-player` | `false` | true or false | no, /orderadmin reload | Chat messages to a player use the language of the game client when OrderHub has it (de, en, es, fr, pl, pt-br, ru, tr, zh-cn). Menu titles and item texts stay in the server language |
 | `debug` | `false` | true or false | no, /orderadmin reload | Extra console output (no confidential data). |
 | `storage.type` | `sqlite` | sqlite or mariadb | yes | sqlite (one server, default) or mariadb (several servers). Needs a restart. |
 | `storage.sqlite.file` | `orderhub.db` | text | yes | File name inside the plugin folder, without path parts. |

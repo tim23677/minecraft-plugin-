@@ -74,6 +74,7 @@ public record Settings(
     List<String> restTrustedProxies,
     int renewalFeeBp,
     String taxAccount,
+    boolean languagePerPlayer,
     List<String> warnings) {
 
   public Settings {
@@ -178,6 +179,7 @@ public record Settings(
         List.copyOf(cfg.getStringList("rest.trusted-proxies")),
         range(cfg, "fees.renewal-fee-bp", 0, 0, 10_000, warnings),
         uuidOrEmpty(str(cfg, "fees.tax-account", ""), "fees.tax-account", warnings),
+        cfg.getBoolean("language-per-player", false),
         List.copyOf(warnings));
   }
 

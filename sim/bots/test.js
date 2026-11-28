@@ -252,6 +252,28 @@ async function phaseCommands() {
   await check('/order renew <id> off', p, `/order renew ${oid} off`, { msg: /renew|automatic/i });
   await check('/order mine mit Auftrag', p, '/order mine', { win: true });
 
+  // ---- Notiz, bevorzugte Lieferanten, Erstellmenue, Vorlagen teilen (Batch D und C)
+  await check('/order renew <id> on zeigt den Text', p, `/order renew ${oid} on`, { msg: /Auto renew for order #\d+ is (on|off)|already has this setting/, no: /renew\.(on|off)/ });
+  await check('/order create mit unbekanntem Lieferanten', p, '/order create 2 5 suppliers=NoSuchPlayerXyz', { msg: /Unknown player/, win: false });
+  const wn = nextWindow(p);
+  p.chat('/order create 2 7 note=for_the_farm suppliers=SimAdmin');
+  try { await wn; await p.clickWindow(11, 0, 0); await sleep(3000); } catch (e) { record('create mit Notiz: Menue', false, e.message); }
+  const noted = db("select o.id, n.note from order_notes n join orders o on o.id=n.order_id");
+  record('create mit Notiz: Notiz in der Datenbank', noted.length === 1 && /for_the_farm/.test(noted[0][1]), JSON.stringify(noted));
+  const sup = db('select count(*) from order_suppliers');
+  record('create mit Lieferanten: Zeile in der Datenbank', sup[0][0] === 1, JSON.stringify(sup));
+  const nid = noted.length ? noted[0][0] : 0;
+  await check('/order info zeigt Notiz und Lieferanten', p, `/order info ${nid}`, { msg: /Note: for_the_farm.*Only 1/s });
+  const wm = nextWindow(p);
+  p.chat('/order new');
+  try { await wm; record('/order new oeffnet das Erstellmenue', true); await p.closeWindow(p.currentWindow); } catch (e) { record('/order new oeffnet das Erstellmenue', false, e.message); }
+  await check('/order template save shared 3 9', p, '/order template save shared 3 9', { msg: /shared/ });
+  const sh = await check('/order template share shared', p, '/order template share shared', { msg: /Code [A-Z2-9]{8}/ });
+  const code = (sh.text.match(/Code ([A-Z2-9]{8})/) || [])[1];
+  await check('/order template import <falsch>', admin, '/order template import ABCDEFGH', { msg: /No shared template/ });
+  if (code) await check('/order template import <code>', admin, `/order template import ${code}`, { msg: /Imported template shared/ });
+  await check('/order template save note=x wird abgelehnt', p, '/order template save bad 3 9 note=x', { msg: /cannot be saved/ });
+
   // ---- Vorlagen
   await check('/order template (leer)', p, '/order template', { msg: /no templates/i });
   await check('/order template save ohne Namen', p, '/order template save', { msg: /Use \/order template/i });

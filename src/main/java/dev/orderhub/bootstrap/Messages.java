@@ -25,7 +25,55 @@ public final class Messages {
 
   private static final MiniMessage MM = MiniMessage.miniMessage();
 
+  /** Sprachen, fuer die mitgelieferte Dateien existieren. */
+  public static final java.util.List<String> LANGUAGES =
+      java.util.List.of("de", "en", "es", "fr", "pl", "pt-br", "ru", "tr", "zh-cn");
+
   private volatile Map<String, String> table = Map.of();
+  private volatile Map<String, Messages> variants = Map.of();
+
+  /**
+   * Schaltet die Sprache je Spieler ein oder aus. Eingeschaltet wird je mitgelieferter Sprache ein
+   * eigener Satz Texte geladen (mit Dateien aus dem Plugin-Ordner), {@link #forPlayer} waehlt
+   * danach nach der Client-Sprache.
+   */
+  public void perPlayer(boolean enabled, Path dataDir, ClassLoader resources) {
+    if (!enabled) {
+      this.variants = Map.of();
+      return;
+    }
+    Map<String, Messages> next = new ConcurrentHashMap<>();
+    for (String language : LANGUAGES) {
+      Messages m = new Messages();
+      m.load(language, dataDir, resources);
+      next.put(language, m);
+    }
+    this.variants = Map.copyOf(next);
+  }
+
+  /** Die Sprachdatei, die zu einer Client-Sprache wie {@code de_DE} oder {@code pt_BR} passt. */
+  public static String languageFor(java.util.Locale locale) {
+    String tag = locale.toLanguageTag().toLowerCase(java.util.Locale.ROOT);
+    if (tag.startsWith("pt")) {
+      return "pt-br";
+    }
+    if (tag.startsWith("zh")) {
+      return "zh-cn";
+    }
+    String language = locale.getLanguage().toLowerCase(java.util.Locale.ROOT);
+    return LANGUAGES.contains(language) ? language : null;
+  }
+
+  /** Texte in der Sprache des Spielers, sonst die des Servers. */
+  public Messages forPlayer(org.bukkit.entity.Player player) {
+    Map<String, Messages> map = variants;
+    if (map.isEmpty()) {
+      return this;
+    }
+    String language = languageFor(player.locale());
+    Messages found = language == null ? null : map.get(language);
+    return found == null ? this : found;
+  }
 
   /** Laedt die Texte neu und tauscht sie atomar aus. */
   public void load(String language, Path dataDir, ClassLoader resources) {

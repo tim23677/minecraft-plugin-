@@ -50,24 +50,24 @@ public final class InfoFlow {
         found -> {
           if (found.isEmpty()) {
             player.sendMessage(
-                s.messages().prefixed("order.not-found", Messages.number("id", orderId)));
+                s.messages(player).prefixed("order.not-found", Messages.number("id", orderId)));
             return;
           }
           player.sendMessage(render(found.get()));
           if (found.get().note() != null) {
             player.sendMessage(
-                s.messages()
+                s.messages(player)
                     .prefixed("order.info-note", Messages.text("note", found.get().note())));
           }
           if (found.get().suppliers() > 0) {
             player.sendMessage(
-                s.messages()
+                s.messages(player)
                     .prefixed(
                         "order.info-suppliers", Messages.number("count", found.get().suppliers())));
           }
         },
         orphan -> {},
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 
   private record Found(Order order, OrderOptions options, String note, int suppliers) {}

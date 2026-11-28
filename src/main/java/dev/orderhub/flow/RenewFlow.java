@@ -23,7 +23,7 @@ public final class RenewFlow {
     boolean on = args.length == 3 && args[2].equalsIgnoreCase("on");
     boolean off = args.length == 3 && args[2].equalsIgnoreCase("off");
     if (!(on || off) || !args[1].matches("[0-9]{1,18}")) {
-      player.sendMessage(s.messages().prefixed("renew.usage"));
+      player.sendMessage(s.messages(player).prefixed("renew.usage"));
       return;
     }
     long id = Long.parseLong(args[1]);
@@ -55,6 +55,6 @@ public final class RenewFlow {
               });
         },
         orphan -> {},
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 }

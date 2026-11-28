@@ -44,7 +44,7 @@ public final class ExpiryHint {
         count -> {
           if (count > 0) {
             player.sendMessage(
-                s.messages()
+                s.messages(player)
                     .prefixed(
                         "notify.expiring-soon",
                         Messages.number("count", count),

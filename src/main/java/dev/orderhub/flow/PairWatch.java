@@ -88,7 +88,7 @@ public final class PairWatch {
                 admin,
                 () ->
                     admin.sendMessage(
-                        s.messages()
+                        s.messages(admin)
                             .get(
                                 "admin.suspicious-pair",
                                 Messages.text("supplier", supplier),

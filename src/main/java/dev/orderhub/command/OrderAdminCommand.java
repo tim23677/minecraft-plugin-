@@ -74,12 +74,12 @@ public final class OrderAdminCommand implements CommandHandler {
   @Override
   public boolean execute(@NotNull CommandSender sender, @NotNull String[] args) {
     if (!hasAnyAdmin(sender)) {
-      sender.sendMessage(s.messages().prefixed("general.no-permission"));
+      sender.sendMessage(s.messages(sender).prefixed("general.no-permission"));
       return true;
     }
     if (args.length == 0) {
-      sender.sendMessage(s.messages().get("admin.header"));
-      sender.sendMessage(s.messages().get("admin.help"));
+      sender.sendMessage(s.messages(sender).get("admin.header"));
+      sender.sendMessage(s.messages(sender).get("admin.help"));
       return true;
     }
     String sub = args[0].toLowerCase(Locale.ROOT);
@@ -90,7 +90,7 @@ public final class OrderAdminCommand implements CommandHandler {
           return true;
         }
         reload.run();
-        sender.sendMessage(s.messages().prefixed("general.reloaded"));
+        sender.sendMessage(s.messages(sender).prefixed("general.reloaded"));
         async(sender, () -> admin.auditReload(actor, "reloaded by " + actor));
       }
       case "list" -> {
@@ -104,7 +104,7 @@ public final class OrderAdminCommand implements CommandHandler {
         }
         if (args.length < 2 || !args[1].matches("[0-9]{1,18}")) {
           sender.sendMessage(
-              s.messages()
+              s.messages(sender)
                   .prefixed(
                       "general.invalid-number",
                       Messages.text("input", args.length < 2 ? "" : args[1])));
@@ -210,7 +210,7 @@ public final class OrderAdminCommand implements CommandHandler {
           return true;
         }
         if (args.length < 2 || !(args[1].equals("orders") || args[1].equals("ledger"))) {
-          sender.sendMessage(s.messages().prefixed("admin.export-usage"));
+          sender.sendMessage(s.messages(sender).prefixed("admin.export-usage"));
           return true;
         }
         String reason = confirmedReason(sender, args, 2);
@@ -248,7 +248,7 @@ public final class OrderAdminCommand implements CommandHandler {
         if (reason == null) {
           return true;
         }
-        sender.sendMessage(s.messages().prefixed("admin.recovery-started"));
+        sender.sendMessage(s.messages(sender).prefixed("admin.recovery-started"));
         async(
             sender,
             () -> {
@@ -297,7 +297,7 @@ public final class OrderAdminCommand implements CommandHandler {
       case "debug" -> {
         if (need(sender, "orderhub.admin.view")) {
           sender.sendMessage(
-              s.messages()
+              s.messages(sender)
                   .get(
                       "admin.debug",
                       Messages.text("server", s.storage().serverId()),
@@ -305,7 +305,7 @@ public final class OrderAdminCommand implements CommandHandler {
                       Messages.number("menus", s.menus().openCount())));
         }
       }
-      default -> sender.sendMessage(s.messages().prefixed("general.unknown-subcommand"));
+      default -> sender.sendMessage(s.messages(sender).prefixed("general.unknown-subcommand"));
     }
     return true;
   }
@@ -339,11 +339,11 @@ public final class OrderAdminCommand implements CommandHandler {
       }
       case "menu" -> {
         if (!(sender instanceof Player player)) {
-          sender.sendMessage(s.messages().prefixed("general.players-only"));
+          sender.sendMessage(s.messages(sender).prefixed("general.players-only"));
         } else if (need(sender, "orderhub.admin.transactions")) {
           dev.orderhub.flow.ReviewMenu menu = reviewMenu;
           if (menu == null) {
-            sender.sendMessage(s.messages().prefixed("general.not-available"));
+            sender.sendMessage(s.messages(sender).prefixed("general.not-available"));
           } else {
             menu.open(player);
           }
@@ -353,7 +353,7 @@ public final class OrderAdminCommand implements CommandHandler {
         if (need(sender, "orderhub.admin.transactions")) {
           if (args.length < 3) {
             sender.sendMessage(
-                s.messages().prefixed("general.invalid-number", Messages.text("input", "")));
+                s.messages(sender).prefixed("general.invalid-number", Messages.text("input", "")));
             return;
           }
           async(
@@ -365,7 +365,7 @@ public final class OrderAdminCommand implements CommandHandler {
           return;
         }
         if (args.length < 4) {
-          sender.sendMessage(s.messages().prefixed("admin.review-usage"));
+          sender.sendMessage(s.messages(sender).prefixed("admin.review-usage"));
           return;
         }
         UUID tx;
@@ -375,7 +375,8 @@ public final class OrderAdminCommand implements CommandHandler {
           how = AdminService.Resolution.valueOf(args[3].toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
           sender.sendMessage(
-              s.messages().prefixed("general.invalid-number", Messages.text("input", args[2])));
+              s.messages(sender)
+                  .prefixed("general.invalid-number", Messages.text("input", args[2])));
           return;
         }
         String reason = confirmedReason(sender, args, 4);
@@ -398,7 +399,7 @@ public final class OrderAdminCommand implements CommandHandler {
                               "refund", r.refundTx() == null ? "-" : r.refundTx().toString())));
             });
       }
-      default -> sender.sendMessage(s.messages().prefixed("general.unknown-subcommand"));
+      default -> sender.sendMessage(s.messages(sender).prefixed("general.unknown-subcommand"));
     }
   }
 
@@ -551,7 +552,7 @@ public final class OrderAdminCommand implements CommandHandler {
    */
   private void massCancel(CommandSender sender, String sub, String[] args, String actor) {
     if (args.length < 2) {
-      sender.sendMessage(s.messages().prefixed("admin.mass-usage"));
+      sender.sendMessage(s.messages(sender).prefixed("admin.mass-usage"));
       return;
     }
     java.util.UUID owner = null;
@@ -565,7 +566,7 @@ public final class OrderAdminCommand implements CommandHandler {
       org.bukkit.OfflinePlayer known = org.bukkit.Bukkit.getOfflinePlayerIfCached(args[1]);
       if (known == null) {
         sender.sendMessage(
-            s.messages().prefixed("admin.player-not-found", Messages.text("input", args[1])));
+            s.messages(sender).prefixed("admin.player-not-found", Messages.text("input", args[1])));
         return;
       }
       owner = known.getUniqueId();
@@ -602,7 +603,7 @@ public final class OrderAdminCommand implements CommandHandler {
             dev.orderhub.storage.InsightsRepository.TopStat.valueOf(
                 args[1].toUpperCase(Locale.ROOT));
       } catch (IllegalArgumentException e) {
-        sender.sendMessage(s.messages().prefixed("top.usage"));
+        sender.sendMessage(s.messages(sender).prefixed("top.usage"));
         return;
       }
       from = 2;
@@ -643,7 +644,7 @@ public final class OrderAdminCommand implements CommandHandler {
   /** {@code /orderadmin player <name|uuid>}: Zahlen eines Spielers fuer die Diagnose. */
   private void player(CommandSender sender, String[] args) {
     if (args.length != 2) {
-      sender.sendMessage(s.messages().prefixed("admin.player-usage"));
+      sender.sendMessage(s.messages(sender).prefixed("admin.player-usage"));
       return;
     }
     java.util.UUID id;
@@ -654,7 +655,7 @@ public final class OrderAdminCommand implements CommandHandler {
       org.bukkit.OfflinePlayer known = org.bukkit.Bukkit.getOfflinePlayerIfCached(args[1]);
       if (known == null) {
         sender.sendMessage(
-            s.messages().prefixed("admin.player-not-found", Messages.text("input", args[1])));
+            s.messages(sender).prefixed("admin.player-not-found", Messages.text("input", args[1])));
         return;
       }
       id = known.getUniqueId();
@@ -687,7 +688,7 @@ public final class OrderAdminCommand implements CommandHandler {
     if (args.length > 1) {
       if (!args[1].matches("[0-9]{1,3}")) {
         sender.sendMessage(
-            s.messages().prefixed("general.invalid-number", Messages.text("input", args[1])));
+            s.messages(sender).prefixed("general.invalid-number", Messages.text("input", args[1])));
         return;
       }
       limit = Math.max(1, Math.min(50, Integer.parseInt(args[1])));
@@ -719,12 +720,12 @@ public final class OrderAdminCommand implements CommandHandler {
 
   private String confirmedReason(CommandSender sender, String[] args, int from) {
     if (args.length <= from || !args[from].equalsIgnoreCase("confirm")) {
-      sender.sendMessage(s.messages().prefixed("admin.confirm-required"));
+      sender.sendMessage(s.messages(sender).prefixed("admin.confirm-required"));
       return null;
     }
     String reason = String.join(" ", Arrays.copyOfRange(args, from + 1, args.length)).trim();
     if (reason.isEmpty()) {
-      sender.sendMessage(s.messages().prefixed("admin.reason-required"));
+      sender.sendMessage(s.messages(sender).prefixed("admin.reason-required"));
       return null;
     }
     return reason;
@@ -753,7 +754,7 @@ public final class OrderAdminCommand implements CommandHandler {
     if (sender.hasPermission(permission)) {
       return true;
     }
-    sender.sendMessage(s.messages().prefixed("general.no-permission"));
+    sender.sendMessage(s.messages(sender).prefixed("general.no-permission"));
     return false;
   }
 

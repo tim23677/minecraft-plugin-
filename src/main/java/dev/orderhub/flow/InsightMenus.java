@@ -72,7 +72,7 @@ public final class InsightMenus {
         () -> s.insights().stats(player.getUniqueId()),
         stats -> {
           if (stats.isEmpty()) {
-            player.sendMessage(s.messages().prefixed("stats.empty"));
+            player.sendMessage(s.messages(player).prefixed("stats.empty"));
             return;
           }
           InsightsRepository.PlayerStats st = stats.get();
@@ -88,7 +88,7 @@ public final class InsightMenus {
           s.menus().open(player, menu);
         },
         orphan -> {},
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 
   private void put(ControlledMenu menu, int slot, Material material, String key, String value) {
@@ -111,7 +111,7 @@ public final class InsightMenus {
         () -> s.insights().deliveryHistory(player.getUniqueId(), 100),
         entries -> {
           if (entries.isEmpty()) {
-            player.sendMessage(s.messages().prefixed("history.empty"));
+            player.sendMessage(s.messages(player).prefixed("history.empty"));
             return;
           }
           PagedMenu<JournalEntry> menu =
@@ -145,7 +145,7 @@ public final class InsightMenus {
           s.menus().open(player, menu);
         },
         orphan -> {},
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 
   // ---------------------------------------------------------------- Favoriten
@@ -159,7 +159,7 @@ public final class InsightMenus {
         () -> s.insights().favorites(id),
         list -> {
           if (list.isEmpty()) {
-            player.sendMessage(s.messages().prefixed("favorites.empty"));
+            player.sendMessage(s.messages(player).prefixed("favorites.empty"));
             return;
           }
           PagedMenu<InsightsRepository.Favorite> menu =
@@ -192,7 +192,7 @@ public final class InsightMenus {
           s.menus().open(player, menu);
         },
         orphan -> {},
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 
   private void onFavoriteClick(Player player, ClickType click, InsightsRepository.Favorite f) {
@@ -205,7 +205,7 @@ public final class InsightMenus {
           () -> s.insights().removeFavorite(player.getUniqueId(), f.itemKey()),
           ok -> {
             player.sendMessage(
-                s.messages()
+                s.messages(player)
                     .prefixed(
                         ok ? "favorites.removed" : "favorites.unchanged",
                         Messages.text("item", f.itemKey())));
@@ -237,7 +237,7 @@ public final class InsightMenus {
         },
         data -> showAnalytics(player, itemKey, data.views(), data.trend()),
         orphan -> {},
-        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+        () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
 
   private record Analytics(List<InsightsService.MarketView> views, long[] trend) {}

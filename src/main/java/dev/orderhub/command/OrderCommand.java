@@ -146,7 +146,7 @@ public final class OrderCommand implements CommandHandler {
   @Override
   public boolean execute(@NotNull CommandSender sender, @NotNull String[] args) {
     if (!(sender instanceof Player player)) {
-      sender.sendMessage(s.messages().prefixed("general.players-only"));
+      sender.sendMessage(s.messages(sender).prefixed("general.players-only"));
       return true;
     }
     if (!player.hasPermission("orderhub.use")) {
@@ -161,13 +161,13 @@ public final class OrderCommand implements CommandHandler {
     if (QUERIES.containsKey(sub)
         && player.hasPermission(QUERIES.get(sub))
         && !throttle.tryAcquire(player.getUniqueId(), s.settings().get().queryIntervalMs())) {
-      player.sendMessage(s.messages().prefixed("general.slow-down"));
+      player.sendMessage(s.messages(player).prefixed("general.slow-down"));
       return true;
     }
     switch (sub) {
       case "help" -> {
-        player.sendMessage(s.messages().prefixed("general.help"));
-        player.sendMessage(s.messages().prefixed("general.help-more"));
+        player.sendMessage(s.messages(player).prefixed("general.help"));
+        player.sendMessage(s.messages(player).prefixed("general.help-more"));
       }
       case "create" -> {
         if (!need(player, "orderhub.create")) {
@@ -186,11 +186,11 @@ public final class OrderCommand implements CommandHandler {
             }
           } else {
             player.sendMessage(
-                s.messages()
+                s.messages(player)
                     .prefixed("create.options-invalid", Messages.text("input", flags.invalid())));
           }
         } else {
-          player.sendMessage(s.messages().prefixed("general.usage-create"));
+          player.sendMessage(s.messages(player).prefixed("general.usage-create"));
         }
       }
       case "new" -> {
@@ -212,7 +212,7 @@ public final class OrderCommand implements CommandHandler {
         if (need(player, "orderhub.create")) {
           dev.orderhub.flow.TemplateFlow flow = templates;
           if (flow == null) {
-            player.sendMessage(s.messages().prefixed("general.not-available"));
+            player.sendMessage(s.messages(player).prefixed("general.not-available"));
           } else {
             flow.handle(player, java.util.Arrays.copyOfRange(args, 1, args.length));
           }
@@ -222,7 +222,7 @@ public final class OrderCommand implements CommandHandler {
         if (need(player, "orderhub.market")) {
           dev.orderhub.flow.SellFlow flow = sell;
           if (flow == null) {
-            player.sendMessage(s.messages().prefixed("general.not-available"));
+            player.sendMessage(s.messages(player).prefixed("general.not-available"));
           } else {
             flow.start(player, args.length > 1 ? args[1] : null);
           }
@@ -244,7 +244,7 @@ public final class OrderCommand implements CommandHandler {
         if (need(player, "orderhub.stats")) {
           dev.orderhub.flow.TopFlow flow = topFlow;
           if (flow == null) {
-            player.sendMessage(s.messages().prefixed("general.not-available"));
+            player.sendMessage(s.messages(player).prefixed("general.not-available"));
           } else {
             flow.show(player, java.util.Arrays.copyOfRange(args, 1, args.length));
           }
@@ -254,11 +254,11 @@ public final class OrderCommand implements CommandHandler {
         if (need(player, "orderhub.market")) {
           dev.orderhub.flow.InfoFlow flow = orderInfo;
           if (flow == null) {
-            player.sendMessage(s.messages().prefixed("general.not-available"));
+            player.sendMessage(s.messages(player).prefixed("general.not-available"));
           } else if (args.length == 2 && args[1].matches("[0-9]{1,18}")) {
             flow.show(player, Long.parseLong(args[1]));
           } else {
-            player.sendMessage(s.messages().prefixed("order.info-usage"));
+            player.sendMessage(s.messages(player).prefixed("order.info-usage"));
           }
         }
       }
@@ -266,7 +266,7 @@ public final class OrderCommand implements CommandHandler {
         if (need(player, "orderhub.create")) {
           dev.orderhub.flow.RenewFlow flow = renewal;
           if (flow == null) {
-            player.sendMessage(s.messages().prefixed("general.not-available"));
+            player.sendMessage(s.messages(player).prefixed("general.not-available"));
           } else {
             flow.handle(player, args);
           }
@@ -320,12 +320,12 @@ public final class OrderCommand implements CommandHandler {
         var suggestion = Suggest.closest(args[0], SUBCOMMANDS);
         if (suggestion.isPresent()) {
           player.sendMessage(
-              s.messages()
+              s.messages(player)
                   .prefixed(
                       "general.unknown-subcommand-suggest",
                       Messages.text("suggestion", suggestion.get())));
         } else {
-          player.sendMessage(s.messages().prefixed("general.unknown-subcommand"));
+          player.sendMessage(s.messages(player).prefixed("general.unknown-subcommand"));
         }
       }
     }
@@ -343,7 +343,7 @@ public final class OrderCommand implements CommandHandler {
       org.bukkit.OfflinePlayer known = org.bukkit.Bukkit.getOfflinePlayerIfCached(name);
       if (known == null) {
         player.sendMessage(
-            s.messages().prefixed("create.suppliers-unknown", Messages.text("input", name)));
+            s.messages(player).prefixed("create.suppliers-unknown", Messages.text("input", name)));
         return java.util.Optional.empty();
       }
       ids.add(known.getUniqueId());
@@ -356,7 +356,7 @@ public final class OrderCommand implements CommandHandler {
     var parsed = dev.orderhub.flow.MarketArgs.parse(args);
     if (!parsed.ok()) {
       player.sendMessage(
-          s.messages()
+          s.messages(player)
               .prefixed("general.invalid-amount", Messages.text("input", parsed.invalid())));
       return;
     }
@@ -366,7 +366,7 @@ public final class OrderCommand implements CommandHandler {
   private void openCreateMenu(Player player) {
     dev.orderhub.flow.CreateMenu menu = createMenu;
     if (menu == null) {
-      player.sendMessage(s.messages().prefixed("general.usage-create"));
+      player.sendMessage(s.messages(player).prefixed("general.usage-create"));
     } else {
       menu.open(player);
     }
@@ -390,14 +390,14 @@ public final class OrderCommand implements CommandHandler {
   }
 
   private void deny(Player player) {
-    player.sendMessage(s.messages().prefixed("general.no-permission"));
+    player.sendMessage(s.messages(player).prefixed("general.no-permission"));
   }
 
   private void withId(
       Player player, String[] args, java.util.function.BiConsumer<Player, Long> action) {
     if (args.length < 2 || !args[1].matches("[0-9]{1,18}")) {
       player.sendMessage(
-          s.messages()
+          s.messages(player)
               .prefixed(
                   "general.invalid-number",
                   Messages.text("input", args.length < 2 ? "" : args[1])));

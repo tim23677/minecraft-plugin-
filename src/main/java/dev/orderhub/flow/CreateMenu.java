@@ -55,7 +55,7 @@ public final class CreateMenu {
   /** Oeffnet das Menue fuer das Item in der Hand. */
   public void open(Player player) {
     if (player.getInventory().getItemInMainHand().isEmpty()) {
-      player.sendMessage(s.messages().prefixed("create-menu.no-item"));
+      player.sendMessage(s.messages(player).prefixed("create-menu.no-item"));
       return;
     }
     show(player, new Draft());
@@ -183,7 +183,8 @@ public final class CreateMenu {
     player.closeInventory();
     int timeout = s.settings().get().inputTimeoutSeconds();
     player.sendMessage(
-        s.messages().prefixed(promptKey, Messages.text("cancel", s.settings().get().cancelWord())));
+        s.messages(player)
+            .prefixed(promptKey, Messages.text("cancel", s.settings().get().cancelWord())));
     chat.await(
         player,
         timeout,
@@ -196,14 +197,14 @@ public final class CreateMenu {
 
   private void submit(Player player, Draft d) {
     if (d.quantity == null || d.price == null) {
-      player.sendMessage(s.messages().prefixed("create-menu.incomplete"));
+      player.sendMessage(s.messages(player).prefixed("create-menu.incomplete"));
       return;
     }
     OrderOptions options;
     try {
       options = new OrderOptions(d.durability, d.enchants, d.autoClaim);
     } catch (IllegalArgumentException e) {
-      player.sendMessage(s.messages().prefixed("create-menu.incomplete"));
+      player.sendMessage(s.messages(player).prefixed("create-menu.incomplete"));
       return;
     }
     String note = d.note == null ? null : NoteText.clean(d.note);
