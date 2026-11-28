@@ -267,6 +267,30 @@ async function phaseCommands() {
   const wm = nextWindow(p);
   p.chat('/order new');
   try { await wm; record('/order new oeffnet das Erstellmenue', true); await p.closeWindow(p.currentWindow); } catch (e) { record('/order new oeffnet das Erstellmenue', false, e.message); }
+  // ---- Verkaufsangebote
+  await check('/order offers (leer)', admin, '/order offers', { msg: /no sell offers/ });
+  const wo = nextWindow(p);
+  p.chat('/order offer 3 4');
+  try { await wo; await p.clickWindow(53, 0, 0); await sleep(3500); } catch (e) { record('offer: Menue', false, e.message); }
+  const so = db('select id,quantity_left,unit_price,status from sell_offers');
+  record('offer: Angebot in der Datenbank (3 Stueck zu 4,00)', so.length === 1 && so[0][1] === 3 && so[0][2] === 400 && so[0][3] === 'ACTIVE', JSON.stringify(so));
+  const soid = so.length ? so[0][0] : 1;
+  await check('/order offers zeigt den Markt', admin, '/order offers', { win: true });
+  await check('/order buy eigenes Angebot', p, `/order buy ${soid} 1`, { msg: /cannot buy your own/, win: false });
+  await check('/order buy unbekannt', admin, '/order buy 9999 1', { msg: /no open offer/ });
+  const wb = nextWindow(admin);
+  admin.chat(`/order buy ${soid} 2`);
+  try { await wb; await admin.clickWindow(11, 0, 0); await sleep(4000); } catch (e) { record('buy: Bestaetigung', false, e.message); }
+  const after = db(`select quantity_left,status from sell_offers where id=${soid}`);
+  record('buy: Rest 1 im Angebot', after.length === 1 && after[0][0] === 1 && after[0][1] === 'ACTIVE', JSON.stringify(after));
+  const jb = db("select state from transaction_journal where tx_type='OFFER_BUY'");
+  record('buy: Journal OFFER_BUY bis zur Auszahlung', jb.length === 1 && /PAYOUT/.test(jb[0][0]), JSON.stringify(jb));
+  await check('/order offer mine', p, '/order offer mine', { win: true });
+  const wc = nextWindow(p);
+  p.chat(`/order offer cancel ${soid}`);
+  try { await wc; await p.clickWindow(11, 0, 0); await sleep(3000); } catch (e) { record('offer cancel: Bestaetigung', false, e.message); }
+  const cs = db(`select status,quantity_left from sell_offers where id=${soid}`);
+  record('offer cancel: storniert, 1 Stueck als Rueckgabe', cs.length === 1 && cs[0][0] === 'CANCELLED', JSON.stringify(cs));
   await check('/order list (leer)', p, '/order list', { msg: /empty/ });
   await check('/order list add 2 5', p, '/order list add 2 5', { msg: /Added to your shopping list \(1 of 10\)/ });
   await check('/order list show', p, '/order list show', { msg: /1\) 2x.*All together 10\.00/s });
