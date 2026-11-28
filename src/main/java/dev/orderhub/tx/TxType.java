@@ -8,5 +8,9 @@ public enum TxType {
   EXPIRE_REFUND,
   CLAIM,
   ITEM_RETURN,
-  ADMIN_ADJUST
+  ADMIN_ADJUST,
+  /** Gebuehr fuer eine automatische Verlaengerung, abgebucht vom Besitzer. */
+  RENEW_FEE,
+  /** Verkaufssteuer, die auf das Steuerkonto gezahlt wird. */
+  TAX_PAYOUT
 }

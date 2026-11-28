@@ -9,7 +9,26 @@ import java.util.List;
  * wird der ganze Schnappschuss atomar ausgetauscht. Jede Operation liest ihn genau einmal, so dass
  * angezeigte und abgerechnete Werte aus demselben Stand stammen.
  */
-public record Rates(Limits limits, Fees fees, Expiry expiry) {
+public record Rates(Limits limits, Fees fees, Expiry expiry, Charges charges) {
+
+  /**
+   * Zusaetzliche Geldregeln: Konto, auf das die Verkaufssteuer gezahlt wird (null = die Steuer wird
+   * nicht ausgezahlt), und die Gebuehr in Basispunkten des Restescrows fuer eine automatische
+   * Verlaengerung.
+   */
+  public record Charges(java.util.UUID taxAccount, int renewalFeeBp) {
+    public static final Charges NONE = new Charges(null, 0);
+
+    public Charges {
+      if (renewalFeeBp < 0 || renewalFeeBp > 10_000) {
+        throw new IllegalArgumentException("renewalFeeBp");
+      }
+    }
+  }
+
+  public Rates(Limits limits, Fees fees, Expiry expiry) {
+    this(limits, fees, expiry, Charges.NONE);
+  }
 
   /** Staffeln der Auftragslimits ({@code orderhub.limit.*}). */
   private static final List<Limits.Tier> TIERS =
@@ -36,6 +55,9 @@ public record Rates(Limits limits, Fees fees, Expiry expiry) {
             st.rules().feeTiers(),
             st.rules().feeWindows(),
             st.rules().zone()),
-        new Expiry(Duration.ofHours(st.expiryHours()), true));
+        new Expiry(Duration.ofHours(st.expiryHours()), true),
+        new Charges(
+            st.taxAccount().isEmpty() ? null : java.util.UUID.fromString(st.taxAccount()),
+            st.renewalFeeBp()));
   }
 }

@@ -23,6 +23,11 @@ class InfoFlowTest extends FlowTestBase {
   }
 
   private long order(OrderOptions options) throws Exception {
+    return order(options, dev.orderhub.domain.OrderExtras.EMPTY);
+  }
+
+  private long order(OrderOptions options, dev.orderhub.domain.OrderExtras extras)
+      throws Exception {
     h.economy.setBalance(OWNER, 1_000_000);
     var request =
         new OrderService.CreateOrderRequest(
@@ -38,7 +43,9 @@ class InfoFlowTest extends FlowTestBase {
             100,
             false,
             OrderService.CreateOrderRequest.FEE_UNCHECKED,
-            options);
+            options,
+            null,
+            extras);
     var result = h.orders.createOrder(request);
     assertThat(result.success()).isTrue();
     return result.orderId();
@@ -84,5 +91,27 @@ class InfoFlowTest extends FlowTestBase {
     new InfoFlow(services, () -> Long.MAX_VALUE / 2).show(supplier, id);
 
     assertThat(messages()).contains("ends in 0 h");
+  }
+
+  @Test
+  void showsTheNoteAndTheNumberOfAllowedSuppliers() throws Exception {
+    long id =
+        order(
+            OrderOptions.EXACT,
+            new dev.orderhub.domain.OrderExtras(
+                "for the farm", java.util.Set.of(UUID.randomUUID())));
+
+    new InfoFlow(services, () -> 0L).show(supplier, id);
+
+    assertThat(messages()).contains("Note: for the farm").contains("Only 1 chosen players");
+  }
+
+  @Test
+  void showsNeitherLineWithoutExtras() throws Exception {
+    long id = order(OrderOptions.EXACT);
+
+    new InfoFlow(services, () -> 0L).show(supplier, id);
+
+    assertThat(messages()).doesNotContain("Note:").doesNotContain("chosen players");
   }
 }

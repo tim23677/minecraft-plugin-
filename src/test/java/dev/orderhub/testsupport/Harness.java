@@ -50,6 +50,7 @@ public final class Harness {
   public final Limits limits;
   public final Fees fees;
   public final Expiry expiry;
+  public final dev.orderhub.config.Rates.Charges charges;
   public OrderService orders;
   public DeliveryEngine delivery;
   public PayoutWorker worker;
@@ -58,6 +59,11 @@ public final class Harness {
   public RecoveryService recovery;
 
   public Harness(Fees fees, Limits limits) {
+    this(fees, limits, dev.orderhub.config.Rates.Charges.NONE);
+  }
+
+  public Harness(Fees fees, Limits limits, dev.orderhub.config.Rates.Charges charges) {
+    this.charges = charges;
     this.fees = fees;
     this.limits = limits;
     this.expiry = new Expiry(Duration.ofDays(7), true);
@@ -70,8 +76,10 @@ public final class Harness {
 
   /** Erzeugt alle Dienste neu (neuer Prozess, gleiche Daten). */
   public void boot() {
-    orders = new OrderService(storage, economy, limits, fees, expiry);
-    delivery = new DeliveryEngine(storage, fees);
+    orders =
+        new OrderService(
+            storage, economy, () -> new dev.orderhub.config.Rates(limits, fees, expiry, charges));
+    delivery = new DeliveryEngine(storage, () -> fees, () -> 0, () -> charges.taxAccount());
     worker =
         new PayoutWorker(storage, economy, clock, 3, Duration.ofSeconds(1), Duration.ofSeconds(8));
     claims = new ClaimEngine(storage, audit);

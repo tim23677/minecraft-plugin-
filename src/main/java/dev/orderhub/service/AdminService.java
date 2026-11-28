@@ -223,7 +223,7 @@ public final class AdminService {
               TxState done;
               PayoutRepository.Kind kind;
               switch (e.type()) {
-                case DELIVERY -> {
+                case DELIVERY, TAX_PAYOUT -> {
                   done = TxState.PAYOUT_COMPLETED;
                   kind = PayoutRepository.Kind.PAYOUT;
                 }

@@ -902,16 +902,7 @@ public final class OrderService {
       int progress = 0;
       for (Order o : due) {
         try {
-          Expired result =
-              TxRunner.run(
-                  storage,
-                  uow -> {
-                    Expired r = expireOne(uow, o.id());
-                    if (r == Expired.EXPIRED) {
-                      inTransaction.accept(uow, o.id());
-                    }
-                    return r;
-                  });
+          Expired result = renewWithFeeOrExpire(o, inTransaction);
           if (result == Expired.RENEWED) {
             renewed++;
             progress++;
@@ -935,7 +926,171 @@ public final class OrderService {
     return new ExpiryReport(renewed, expired, errors);
   }
 
-  private Expired expireOne(UnitOfWork uow, long orderId) {
+  private Expired plainExpire(
+      Order o, java.util.function.BiConsumer<UnitOfWork, Long> inTransaction) {
+    return expireWithout(o, inTransaction, true);
+  }
+
+  /** Ablauf ohne Verlaengerung: die Gebuehr konnte nicht bezahlt werden. */
+  private Expired expireWithout(
+      Order o, java.util.function.BiConsumer<UnitOfWork, Long> inTransaction, boolean allowRenew) {
+    return TxRunner.run(
+        storage,
+        uow -> {
+          Expired r = expireOne(uow, o.id(), allowRenew);
+          if (r == Expired.EXPIRED) {
+            inTransaction.accept(uow, o.id());
+          }
+          return r;
+        });
+  }
+
+  private enum Mode {
+    PLAIN,
+    SKIP,
+    FEE
+  }
+
+  private record FeePhase1(Mode mode, JournalEntry entry, long fee, Order order) {}
+
+  /**
+   * Verlaengerung mit Gebuehr: die Gebuehr wird vom Besitzer abgebucht, bevor der Auftrag
+   * verlaengert wird. Die Abbuchung steht im Journal ({@code RENEW_FEE}) wie die Erstellgebuehr:
+   * Ist ihr Ausgang unklar, landet der Eintrag in der manuellen Pruefung. Kann der Besitzer nicht
+   * zahlen, laeuft der Auftrag wie ohne Auto-Verlaengerung ab und der Escrow wird erstattet.
+   */
+  private Expired renewWithFeeOrExpire(
+      Order o, java.util.function.BiConsumer<UnitOfWork, Long> inTransaction) {
+    Rates current = rates.get();
+    int bp = current.charges().renewalFeeBp();
+    if (bp <= 0 || !o.autoRenew() || !current.expiry().autoRenewEnabled()) {
+      return plainExpire(o, inTransaction);
+    }
+    FeePhase1 p1 = TxRunner.run(storage, uow -> renewFeePhase1(uow, o.id(), bp));
+    if (p1.mode() == Mode.PLAIN) {
+      return plainExpire(o, inTransaction);
+    }
+    if (p1.mode() == Mode.SKIP) {
+      return Expired.SKIPPED;
+    }
+    JournalEntry entry = p1.entry();
+    EconomyResult withdrawn;
+    try {
+      withdrawn = economy.withdraw(entry.playerId(), p1.fee(), "renewfee:" + entry.id());
+    } catch (RuntimeException e) {
+      TransactionLog.money("RENEW_FEE_WITHDRAW", entry.id(), entry.playerId(), p1.fee(), "UNKNOWN");
+      markReview(entry, "renewal fee withdraw outcome unknown");
+      return Expired.SKIPPED;
+    }
+    TransactionLog.money(
+        "RENEW_FEE_WITHDRAW",
+        entry.id(),
+        entry.playerId(),
+        p1.fee(),
+        withdrawn == EconomyResult.OK ? "OK" : "FAILED_" + withdrawn);
+    if (withdrawn != EconomyResult.OK) {
+      failJournal(entry, "renewal fee withdraw " + withdrawn);
+      if (withdrawn == EconomyResult.UNAVAILABLE) {
+        return Expired.SKIPPED; // spaeter erneut versuchen, der Auftrag bleibt wie er ist
+      }
+      return expireWithout(o, inTransaction, false);
+    }
+    for (int attempt = 1; attempt <= COMPENSATION_ATTEMPTS; attempt++) {
+      try {
+        return TxRunner.run(storage, uow -> renewFeePhase3(uow, p1));
+      } catch (RuntimeException e) {
+        try {
+          Thread.sleep(25L * attempt);
+        } catch (InterruptedException ie) {
+          Thread.currentThread().interrupt();
+          break;
+        }
+      }
+    }
+    markReview(entry, "renewal fee withdrawn, renewal not recorded");
+    return Expired.SKIPPED;
+  }
+
+  private FeePhase1 renewFeePhase1(UnitOfWork uow, long orderId, int bp) {
+    Optional<Order> found = uow.orders().findForUpdate(orderId);
+    long now = uow.now();
+    if (found.isEmpty()
+        || found.get().status() != OrderStatus.ACTIVE
+        || found.get().expiresAt() > now) {
+      return new FeePhase1(Mode.SKIP, null, 0, null);
+    }
+    Order order = found.get();
+    boolean funded =
+        order.escrowRemaining() > 0 && order.escrowRemaining() >= order.expectedEscrow();
+    if (!order.autoRenew() || !funded) {
+      return new FeePhase1(Mode.PLAIN, null, 0, order);
+    }
+    long fee;
+    try {
+      fee = Money.multiply(order.escrowRemaining(), bp) / 10_000L;
+    } catch (ArithmeticException e) {
+      return new FeePhase1(Mode.PLAIN, null, 0, order);
+    }
+    if (fee <= 0) {
+      return new FeePhase1(Mode.PLAIN, null, 0, order);
+    }
+    String key = "renewfee:" + order.id() + ":" + order.expiresAt() + ":" + (now / 60_000L);
+    var inserted =
+        uow.journal()
+            .insertIfAbsent(
+                JournalEntry.created(
+                    key,
+                    order.id(),
+                    order.owner(),
+                    storage.serverId(),
+                    TxType.RENEW_FEE,
+                    order.item(),
+                    order.quantityTotal(),
+                    fee,
+                    now));
+    if (!inserted.created()) {
+      return new FeePhase1(Mode.SKIP, null, 0, order);
+    }
+    JournalEntry prepared =
+        JournalSteps.to(uow, inserted.entry(), TxState.PREPARED, "renewal fee withdraw in flight");
+    return new FeePhase1(Mode.FEE, prepared, fee, order);
+  }
+
+  private Expired renewFeePhase3(UnitOfWork uow, FeePhase1 p1) {
+    JournalEntry current = uow.journal().find(p1.entry().id()).orElseThrow();
+    if (current.state() != TxState.PREPARED) {
+      return Expired.SKIPPED;
+    }
+    long now = uow.now();
+    Optional<Order> found = uow.orders().findForUpdate(p1.order().id());
+    boolean renewable =
+        found.isPresent()
+            && found.get().status() == OrderStatus.ACTIVE
+            && found.get().expiresAt() == p1.order().expiresAt()
+            && found.get().escrowRemaining() >= found.get().expectedEscrow();
+    if (!renewable) {
+      compensate(uow, current, p1.fee(), "order changed during renewal");
+      return Expired.SKIPPED;
+    }
+    uow.ledger()
+        .append(
+            new LedgerRepository.Entry(
+                UUID.randomUUID(),
+                current.id(),
+                current.playerId(),
+                LedgerRepository.Kind.CREATE_FEE,
+                p1.fee(),
+                now,
+                "renewal order=" + p1.order().id()));
+    JournalSteps.to(uow, current, TxState.COMMITTED, "renewed order=" + p1.order().id());
+    long next = now + rates.get().expiry().defaultLifetime().toMillis();
+    if (!uow.orders().update(withExpiry(found.get(), next, now))) {
+      throw new IllegalStateException("order changed during renewal " + p1.order().id());
+    }
+    return Expired.RENEWED;
+  }
+
+  private Expired expireOne(UnitOfWork uow, long orderId, boolean allowRenew) {
     Optional<Order> found = uow.orders().findForUpdate(orderId);
     long now = uow.now();
     if (found.isEmpty()
@@ -947,7 +1102,7 @@ public final class OrderService {
     boolean funded =
         order.escrowRemaining() > 0 && order.escrowRemaining() >= order.expectedEscrow();
     Expiry expiry = rates.get().expiry();
-    if (order.autoRenew() && expiry.autoRenewEnabled() && funded) {
+    if (allowRenew && order.autoRenew() && expiry.autoRenewEnabled() && funded) {
       long next = now + expiry.defaultLifetime().toMillis();
       return uow.orders().update(withExpiry(order, next, now)) ? Expired.RENEWED : Expired.SKIPPED;
     }

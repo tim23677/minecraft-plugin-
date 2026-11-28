@@ -51,6 +51,13 @@ public final class OrderAdminCommand implements CommandHandler {
   private final Runnable reload;
   private final java.nio.file.Path dataDir;
 
+  private volatile dev.orderhub.flow.ReviewMenu reviewMenu;
+
+  /** Verdrahtet {@code /orderadmin review menu}. */
+  public void reviewMenu(dev.orderhub.flow.ReviewMenu menu) {
+    this.reviewMenu = menu;
+  }
+
   public OrderAdminCommand(
       Services services, AdminService admin, Runnable reload, java.nio.file.Path dataDir) {
     this.s = services;
@@ -328,6 +335,18 @@ public final class OrderAdminCommand implements CommandHandler {
                               Messages.text("detail", String.valueOf(e.detail()))));
                 }
               });
+        }
+      }
+      case "menu" -> {
+        if (!(sender instanceof Player player)) {
+          sender.sendMessage(s.messages().prefixed("general.players-only"));
+        } else if (need(sender, "orderhub.admin.transactions")) {
+          dev.orderhub.flow.ReviewMenu menu = reviewMenu;
+          if (menu == null) {
+            sender.sendMessage(s.messages().prefixed("general.not-available"));
+          } else {
+            menu.open(player);
+          }
         }
       }
       case "show" -> {
@@ -865,7 +884,7 @@ public final class OrderAdminCommand implements CommandHandler {
       return OrderCommand.filter(List.of("orders", "ledger"), args[1]);
     }
     if (args.length == 2 && args[0].equalsIgnoreCase("review")) {
-      return OrderCommand.filter(List.of("list", "show", "resolve"), args[1]);
+      return OrderCommand.filter(List.of("list", "menu", "show", "resolve"), args[1]);
     }
     if (args.length == 4
         && args[0].equalsIgnoreCase("review")

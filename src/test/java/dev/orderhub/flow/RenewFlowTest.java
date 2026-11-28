@@ -44,9 +44,10 @@ class RenewFlowTest extends FlowTestBase {
     long id = order();
     RenewFlow flow = new RenewFlow(services);
     flow.handle(supplier, new String[] {"renew", String.valueOf(id), "on"});
-    assertThat(messages()).contains("renew.on");
+    assertThat(messages()).contains("Auto renew for order #" + id + " is on");
     assertThat(h.storage.read(uow -> uow.orders().find(id).orElseThrow()).autoRenew()).isTrue();
     flow.handle(supplier, new String[] {"renew", String.valueOf(id), "off"});
+    assertThat(messages()).contains("Auto renew for order #" + id + " is off");
     assertThat(h.storage.read(uow -> uow.orders().find(id).orElseThrow()).autoRenew()).isFalse();
   }
 

@@ -4,6 +4,13 @@
 
 Added
 
+- Create menu `/order new` (also reachable from the main menu): quantity, price, minimum durability, enchantment tolerance, auto-claim and note in one menu, "Create" leads to the usual confirmation with total and fee
+- Review menu `/orderadmin review menu`: entries in manual review as a list, outcome (paid, refund, discard) with a reason typed in chat and a confirmation, rights checked at every step
+- Fee for automatic renewal (`fees.renewal-fee-bp`, default 0): charged to the owner at each renewal, recorded in the journal as `RENEW_FEE`. If the owner cannot pay, the order expires and the escrow is refunded. If the economy is unavailable the order stays as it is and is tried again
+- Sales tax into an account (`fees.tax-account`, a UUID): the tax of each delivery is queued as its own payout to this account with its own journal entry (`TAX_PAYOUT`), with the same retry and recovery guarantees as any payout
+- Order notes `note=<text>` and preferred suppliers `suppliers=<name,...>` for `/order create` (up to 10 players, others get a clear message), shown in `/order info`
+- `/order template share <name>` returns an 8 character code valid for 7 days, `/order template import <code>` copies the template (at most 10 active shares per player)
+- Database migration V6 (tables `order_notes`, `order_suppliers`, `template_shares`) for SQLite and MariaDB
 - Rules in `config.yml`: price range per item (`items.price-limits`), fee tiers per permission (`fees.tiers`), time windows with other fees or tax (`events.windows`), daily limits (`limits.daily-orders`, `limits.daily-delivery-items`), price plausibility against the recent market median (`anti-exploit.price-deviation-factor`, permission `orderhub.bypass.price-check`)
 - Detection of suspicious trading pairs (`anti-exploit.pair-trades-per-day`): audit entry, hint for administrators and the API event `SuspiciousTradeEvent`
 - `/order top [earned|spent|delivered|completed] [count]` and the placeholders `%orderhub_top_<stat>_<rank>_name%` and `%orderhub_top_<stat>_<rank>_value%`
@@ -58,6 +65,7 @@ Changed
 
 Fixed
 
+- The confirmation texts of `/order renew <id> on|off` were never shown (the YAML keys `on` and `off` are read as booleans) and the player saw the key name instead. The keys are renamed in all languages and a test rejects such keys
 - A delivery of an item that differs from the order only in a tolerated trait now matches according to the order options instead of being rejected without a reason
 - Duplicate key `admin.transaction` in the German message file, missing German admin texts
 

@@ -100,6 +100,12 @@ fees:
   # Fees in basis points (100 = 1 %). The permission orderhub.bypass.fee removes the creation fee.
   create-fee-bp: 100
   sales-tax-bp: 200
+  # Account (UUID) that receives the sales tax. Empty: the tax is not paid to anyone.
+  # The account must be able to receive money from your economy plugin.
+  tax-account: ""
+  # Fee in basis points of the remaining escrow, charged to the owner at each automatic renewal.
+  # If the owner cannot pay, the order expires and the escrow is refunded. 0 = no fee.
+  renewal-fee-bp: 0
   # Cheaper creation fee for players with a permission. The lowest fee that applies wins.
   # tiers:
   #   vip:

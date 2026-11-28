@@ -137,6 +137,114 @@ class TemplateFlowTest extends FlowTestBase {
     assertThat(messages()).doesNotContain("tools");
   }
 
+  private String shareCode() {
+    java.util.regex.Matcher m =
+        java.util.regex.Pattern.compile("Code ([A-Z2-9]{8})").matcher(messages());
+    assertThat(m.find()).isTrue();
+    return m.group(1);
+  }
+
+  @Test
+  void aSharedTemplateCanBeImportedByAnotherPlayerWithItsCode() {
+    templates.handle(supplier, new String[] {"save", "ores", "5", "100"});
+    messages();
+    templates.handle(supplier, new String[] {"share", "ores"});
+    String code = shareCode();
+
+    var other = server.addPlayer();
+    templates.handle(other, new String[] {"import", code.toLowerCase()});
+    templates.handle(other, new String[] {"list"});
+    StringBuilder text = new StringBuilder();
+    net.kyori.adventure.text.Component c;
+    while ((c = other.nextComponentMessage()) != null) {
+      text.append(PlainTextComponentSerializer.plainText().serialize(c)).append('\n');
+    }
+    assertThat(text.toString()).contains("Imported template ores").contains("5x");
+  }
+
+  @Test
+  void anImportedNameThatIsTakenGetsASuffix() {
+    templates.handle(supplier, new String[] {"save", "ores", "5", "100"});
+    messages();
+    templates.handle(supplier, new String[] {"share", "ores"});
+    String code = shareCode();
+
+    templates.handle(supplier, new String[] {"import", code});
+    assertThat(messages()).contains("ores-2");
+  }
+
+  @Test
+  void anUnknownOrMalformedCodeIsRejected() {
+    templates.handle(supplier, new String[] {"import", "ABCDEFGH"});
+    assertThat(messages()).contains("No shared template");
+    templates.handle(supplier, new String[] {"import", "x"});
+    assertThat(messages()).contains("8-character");
+    templates.handle(supplier, new String[] {"import"});
+    assertThat(messages()).contains("8-character");
+  }
+
+  @Test
+  void aCodeExpiresAfterSevenDays() {
+    templates.handle(supplier, new String[] {"save", "ores", "5", "100"});
+    messages();
+    templates.handle(supplier, new String[] {"share", "ores"});
+    String code = shareCode();
+
+    h.clock.advance(TemplateFlow.SHARE_VALID_MILLIS + 1);
+    var other = server.addPlayer();
+    templates.handle(other, new String[] {"import", code});
+    net.kyori.adventure.text.Component c = other.nextComponentMessage();
+    assertThat(PlainTextComponentSerializer.plainText().serialize(c)).contains("expired");
+  }
+
+  @Test
+  void theEleventhActiveShareIsRefused() {
+    templates.handle(supplier, new String[] {"save", "ores", "5", "100"});
+    messages();
+    for (int i = 0; i < TemplateFlow.MAX_SHARES_PER_PLAYER; i++) {
+      templates.handle(supplier, new String[] {"share", "ores"});
+    }
+    messages();
+    templates.handle(supplier, new String[] {"share", "ores"});
+    assertThat(messages()).contains("already share");
+  }
+
+  @Test
+  void sharingAnUnknownTemplateIsReported() {
+    templates.handle(supplier, new String[] {"share", "nothing"});
+    assertThat(messages()).contains("nothing");
+  }
+
+  @Test
+  void importFailsWhenTheTemplateLimitIsReached() {
+    templates.handle(supplier, new String[] {"save", "ores", "5", "100"});
+    messages();
+    templates.handle(supplier, new String[] {"share", "ores"});
+    String code = shareCode();
+
+    var other = server.addPlayer();
+    other.getInventory().setItemInMainHand(new ItemStack(Material.DIAMOND, 1));
+    for (int i = 0; i < TemplateFlow.MAX_PER_PLAYER; i++) {
+      templates.handle(other, new String[] {"save", "t" + i, "5", "100"});
+    }
+    while (other.nextComponentMessage() != null) {
+      // drain
+    }
+    templates.handle(other, new String[] {"import", code});
+    net.kyori.adventure.text.Component reply = other.nextComponentMessage();
+    assertThat(reply).isNotNull();
+    assertThat(PlainTextComponentSerializer.plainText().serialize(reply))
+        .containsIgnoringCase("limit");
+  }
+
+  @Test
+  void notesAndSuppliersCannotBeSavedInATemplate() {
+    templates.handle(supplier, new String[] {"save", "ores", "5", "100", "note=hello"});
+    assertThat(messages()).contains("cannot be saved");
+    templates.handle(supplier, new String[] {"list"});
+    assertThat(messages()).contains("no templates");
+  }
+
   private dev.orderhub.domain.OrderOptions optionsOf(long id) {
     dev.orderhub.domain.OrderOptions found = h.storage.read(uow -> uow.orders().options(id));
     return found;

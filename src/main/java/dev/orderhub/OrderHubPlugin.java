@@ -315,7 +315,10 @@ public class OrderHubPlugin extends JavaPlugin {
     OrderService orders = new OrderService(storage, economy, rateSource);
     DeliveryEngine delivery =
         new DeliveryEngine(
-            storage, () -> rates.get().fees(), () -> rates.get().limits().daily().deliveryItems());
+            storage,
+            () -> rates.get().fees(),
+            () -> rates.get().limits().daily().deliveryItems(),
+            () -> rates.get().charges().taxAccount());
     ClaimEngine claims = new ClaimEngine(storage, audit);
     ReturnEngine returns = new ReturnEngine(storage, audit);
     PayoutWorker payouts =
@@ -396,6 +399,7 @@ public class OrderHubPlugin extends JavaPlugin {
         new OrderCommand(
             services, create, deliveryFlow, menuViews, claimFlow, returnFlow, insightsFlow);
     orderCommand.sell(new dev.orderhub.flow.SellFlow(services, deliveryFlow));
+    orderCommand.createMenu(new dev.orderhub.flow.CreateMenu(services, chat, create));
     orderCommand.renewal(new dev.orderhub.flow.RenewFlow(services));
     orderCommand.orderInfo(new dev.orderhub.flow.InfoFlow(services));
     orderCommand.topFlow(new dev.orderhub.flow.TopFlow(services));
@@ -404,6 +408,7 @@ public class OrderHubPlugin extends JavaPlugin {
     commands.setOrder(orderCommand);
     OrderAdminCommand adminCommand =
         new OrderAdminCommand(services, admin, this::reloadConfig0, getDataFolder().toPath());
+    adminCommand.reviewMenu(new dev.orderhub.flow.ReviewMenu(services, chat, admin));
     commands.setAdmin(adminCommand);
 
     getServer()

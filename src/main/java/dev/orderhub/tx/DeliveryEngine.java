@@ -117,6 +117,7 @@ public final class DeliveryEngine {
   private final Storage storage;
   private final java.util.function.Supplier<Fees> fees;
   private final java.util.function.IntSupplier dailyItems;
+  private final java.util.function.Supplier<UUID> taxAccount;
 
   public DeliveryEngine(Storage storage, Fees fees) {
     this(storage, () -> fees);
@@ -133,6 +134,19 @@ public final class DeliveryEngine {
       Storage storage,
       java.util.function.Supplier<Fees> fees,
       java.util.function.IntSupplier dailyItems) {
+    this(storage, fees, dailyItems, () -> null);
+  }
+
+  /**
+   * {@code taxAccount} liefert das Konto, auf das die Verkaufssteuer gezahlt wird, oder {@code
+   * null}, wenn die Steuer nicht ausgezahlt wird.
+   */
+  public DeliveryEngine(
+      Storage storage,
+      java.util.function.Supplier<Fees> fees,
+      java.util.function.IntSupplier dailyItems,
+      java.util.function.Supplier<UUID> taxAccount) {
+    this.taxAccount = Objects.requireNonNull(taxAccount, "taxAccount");
     this.storage = Objects.requireNonNull(storage, "storage");
     this.fees = Objects.requireNonNull(fees, "fees");
     this.dailyItems = Objects.requireNonNull(dailyItems, "dailyItems");
@@ -220,6 +234,39 @@ public final class DeliveryEngine {
     JournalEntry prepared =
         JournalSteps.to(uow, inserted.entry(), TxState.PREPARED, "validated v" + order.version());
     return new PrepareResult(PrepareStatus.PREPARED, prepared.id(), r.quantity(), net);
+  }
+
+  /**
+   * Die Verkaufssteuer geht in derselben Transaktion als eigener Journal-Eintrag mit eigener
+   * Auszahlung an das Steuerkonto in die Warteschlange. Fuer den Eintrag gelten dieselben Garantien
+   * wie fuer jede Auszahlung (Wiederholung, Recovery, manuelle Pruefung).
+   */
+  private static void queueTax(
+      UnitOfWork uow, JournalEntry delivery, Order order, long tax, UUID account, long now) {
+    JournalEntry created =
+        JournalEntry.created(
+            "tax:" + delivery.id(),
+            order.id(),
+            account,
+            delivery.serverId(),
+            TxType.TAX_PAYOUT,
+            order.item(),
+            delivery.quantity(),
+            tax,
+            now);
+    var inserted = uow.journal().insertIfAbsent(created);
+    if (!inserted.created()) {
+      return;
+    }
+    JournalEntry pending =
+        JournalSteps.chain(
+            uow,
+            inserted.entry(),
+            "tax of " + delivery.id(),
+            TxState.PREPARED,
+            TxState.COMMITTED,
+            TxState.PAYOUT_PENDING);
+    uow.payouts().enqueue(pending.id(), account, PayoutRepository.Kind.PAYOUT, tax, now);
   }
 
   private static PrepareResult replay(JournalEntry e) {
@@ -352,6 +399,10 @@ public final class DeliveryEngine {
           TxState.PAYOUT_PENDING,
           TxState.PAYOUT_IN_PROGRESS,
           TxState.PAYOUT_COMPLETED);
+    }
+    UUID taxTarget = taxAccount.get();
+    if (tax > 0 && taxTarget != null) {
+      queueTax(uow, e, order, tax, taxTarget, now);
     }
     DeliveryCommitted event =
         new DeliveryCommitted(

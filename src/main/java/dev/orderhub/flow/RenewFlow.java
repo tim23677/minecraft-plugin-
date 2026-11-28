@@ -43,7 +43,9 @@ public final class RenewFlow {
           player.sendMessage(
               switch (r.status()) {
                 case OK ->
-                    s.messages().prefixed(on ? "renew.on" : "renew.off", Messages.number("id", id));
+                    s.messages()
+                        .prefixed(
+                            on ? "renew.enabled" : "renew.disabled", Messages.number("id", id));
                 case ALREADY_DONE ->
                     s.messages().prefixed("renew.unchanged", Messages.number("id", id));
                 case NOT_FOUND ->

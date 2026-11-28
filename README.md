@@ -33,7 +33,8 @@ Players:
 - `/order mine` lists your orders (left click cancels, right click pauses or resumes)
 - `/order market [newest|highest-price|lowest-price|almost-completed|highest-demand] [search text] [min=<price>] [max=<price>]` opens the marketplace (prices accept `k`, `m`, `b`). The menu has a search by item name, categories and sorting, and pages through large markets with keyset pagination
 - `/order sell [amount|all]` finds the open order with the best price for the item in your hand and opens the delivery menu with the items as a preview. Nothing is delivered before you confirm
-- `/order template [save <name> <quantity> <price> [options]|list|use <name>|delete <name>]` stores and reuses order settings (at most 10 per player). Without arguments it opens a menu: left click uses a template, right click deletes it
+- `/order template [save <name> <quantity> <price> [options]|list|use <name>|delete <name>|share <name>|import <code>]` stores and reuses order settings (at most 10 per player). Without arguments it opens a menu: left click uses a template, right click deletes it. `share` returns a code valid for 7 days, `import` copies a shared template
+- `/order new` opens a menu for quantity, price, durability, enchantment tolerance, auto-claim and a note. `/order create ... suppliers=<name,...> note=<text>` limits who may deliver (up to 10 players) and adds a note
 - `/order top [earned|spent|delivered|completed] [count]` shows the best players
 - `/order info <id>` shows quantity, price, status, remaining time and options of an order
 - `/order renew <id>` switches automatic renewal of one of your orders on or off

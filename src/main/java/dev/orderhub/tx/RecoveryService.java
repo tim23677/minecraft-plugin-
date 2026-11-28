@@ -230,7 +230,7 @@ public final class RecoveryService {
   private boolean committed(
       UnitOfWork uow, JournalEntry e, Counters c, List<RecoveryReport.Escalation> out) {
     switch (e.type()) {
-      case DELIVERY -> {
+      case DELIVERY, TAX_PAYOUT -> {
         ensureQueued(uow, e, PayoutRepository.Kind.PAYOUT);
         JournalSteps.to(uow, e, TxState.PAYOUT_PENDING, "recovered: resumed");
         c.committedResumed++;
@@ -252,7 +252,7 @@ public final class RecoveryService {
 
   private boolean payoutPending(
       UnitOfWork uow, JournalEntry e, Counters c, List<RecoveryReport.Escalation> out) {
-    if (e.type() == TxType.DELIVERY) {
+    if (e.type() == TxType.DELIVERY || e.type() == TxType.TAX_PAYOUT) {
       ensureQueued(uow, e, PayoutRepository.Kind.PAYOUT);
     }
     c.payoutsVerified++;

@@ -72,6 +72,8 @@ public record Settings(
     String restTokenEnv,
     int restRequestsPerMinute,
     List<String> restTrustedProxies,
+    int renewalFeeBp,
+    String taxAccount,
     List<String> warnings) {
 
   public Settings {
@@ -81,6 +83,18 @@ public record Settings(
     componentPresets = List.copyOf(componentPresets);
     restTrustedProxies = List.copyOf(restTrustedProxies);
     warnings = List.copyOf(warnings);
+  }
+
+  private static String uuidOrEmpty(String value, String key, List<String> warnings) {
+    if (value.isBlank()) {
+      return "";
+    }
+    try {
+      return java.util.UUID.fromString(value.trim()).toString();
+    } catch (IllegalArgumentException e) {
+      warnings.add(key + " is not a valid UUID, the tax is not paid to an account");
+      return "";
+    }
   }
 
   private static final Pattern SERVER_ID = Pattern.compile("[a-z0-9-]{1,32}");
@@ -162,6 +176,8 @@ public record Settings(
         str(cfg, "rest.token-env", "ORDERHUB_REST_TOKEN"),
         range(cfg, "rest.requests-per-minute", 60, 1, 6_000, warnings),
         List.copyOf(cfg.getStringList("rest.trusted-proxies")),
+        range(cfg, "fees.renewal-fee-bp", 0, 0, 10_000, warnings),
+        uuidOrEmpty(str(cfg, "fees.tax-account", ""), "fees.tax-account", warnings),
         List.copyOf(warnings));
   }
 

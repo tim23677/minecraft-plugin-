@@ -87,4 +87,23 @@ class MessagesTest {
     assertThat(load("en", dir).keys()).containsAll(used);
     assertThat(load("de", dir).keys()).containsAll(used);
   }
+
+  /**
+   * YAML liest on, off, yes und no ohne Anfuehrungszeichen als Wahrheitswert: der Schluessel waere
+   * weg.
+   */
+  @Test
+  void noMessageKeyIsAYamlBooleanWord() throws IOException {
+    Pattern bad =
+        Pattern.compile(
+            "^\\s*(?:on|off|yes|no|true|false|y|n|null)\\s*:", Pattern.CASE_INSENSITIVE);
+    try (Stream<Path> files = Files.walk(Path.of("src/main/resources"))) {
+      for (Path file :
+          files.filter(f -> String.valueOf(f.getFileName()).startsWith("messages_")).toList()) {
+        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+          assertThat(bad.matcher(line).find()).as(file + ": " + line).isFalse();
+        }
+      }
+    }
+  }
 }

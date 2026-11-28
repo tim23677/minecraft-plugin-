@@ -25,6 +25,7 @@ public final class OrderCommand implements CommandHandler {
       List.of(
           "help",
           "create",
+          "new",
           "mine",
           "market",
           "sell",
@@ -63,6 +64,7 @@ public final class OrderCommand implements CommandHandler {
       new dev.orderhub.flow.QueryThrottle(System::currentTimeMillis);
   private final Services s;
   private final CreateFlow create;
+  private volatile dev.orderhub.flow.CreateMenu createMenu;
   private final DeliveryFlow delivery;
   private final Menus menus;
   private final ParcelFlow claims;
@@ -107,6 +109,11 @@ public final class OrderCommand implements CommandHandler {
           "Wired once at start, the command only calls the service and never changes or passes it on.")
   public void templates(dev.orderhub.flow.TemplateFlow flow) {
     this.templates = flow;
+  }
+
+  /** Verdrahtet {@code /order new}, das Erstellmenue. */
+  public void createMenu(dev.orderhub.flow.CreateMenu menu) {
+    this.createMenu = menu;
   }
 
   /** Verdrahtet {@code /order sell}. */
@@ -184,6 +191,11 @@ public final class OrderCommand implements CommandHandler {
           }
         } else {
           player.sendMessage(s.messages().prefixed("general.usage-create"));
+        }
+      }
+      case "new" -> {
+        if (need(player, "orderhub.create")) {
+          openCreateMenu(player);
         }
       }
       case "mine" -> {
@@ -351,12 +363,20 @@ public final class OrderCommand implements CommandHandler {
     menus.openMarket(player, parsed.filter());
   }
 
+  private void openCreateMenu(Player player) {
+    dev.orderhub.flow.CreateMenu menu = createMenu;
+    if (menu == null) {
+      player.sendMessage(s.messages().prefixed("general.usage-create"));
+    } else {
+      menu.open(player);
+    }
+  }
+
   private void openMain(Player player) {
     Map<MainMenu.Target, Consumer<Player>> handlers = new EnumMap<>(MainMenu.Target.class);
     handlers.put(MainMenu.Target.MARKET, p -> menus.openMarket(p, OrderQuery.Sort.NEWEST));
     handlers.put(MainMenu.Target.MINE, menus::openMine);
-    handlers.put(
-        MainMenu.Target.CREATE, p -> p.sendMessage(s.messages().prefixed("general.usage-create")));
+    handlers.put(MainMenu.Target.CREATE, this::openCreateMenu);
     handlers.put(MainMenu.Target.CLAIMS, menus::openClaims);
     s.menus().open(player, new MainMenu(s.messages()::get, handlers));
   }
