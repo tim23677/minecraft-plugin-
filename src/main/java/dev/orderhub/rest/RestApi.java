@@ -93,14 +93,20 @@ public final class RestApi {
    */
   public Response handle(
       String method, String path, String rawQuery, String authorization, String client) {
-    if (!allow(windows, client, requestsPerMinute)) {
-      return error(429, "rate limit exceeded");
+    // Wer zu oft einen falschen Token geschickt hat, wird abgewiesen, ohne dass der Token
+    // ueberhaupt
+    // noch geprueft wird. So hilft auch ein Treffer nach dem Limit nicht beim Raten.
+    if (isBlocked(client)) {
+      return error(429, "too many failed attempts");
     }
     if (!authorized(authorization)) {
-      if (!allow(failures, client, MAX_FAILED_PER_WINDOW)) {
-        return error(429, "too many failed attempts");
-      }
+      recordFailure(client);
       return error(401, "unauthorized");
+    }
+    // Das Anfragekontingent zaehlt erst nach erfolgreicher Anmeldung. Anonyme Anfragen koennen es
+    // so nicht fuer berechtigte Aufrufer aufbrauchen.
+    if (!allow(windows, client, requestsPerMinute)) {
+      return error(429, "rate limit exceeded");
     }
     if (!"GET".equals(method)) {
       return error(405, "only GET is supported");
@@ -121,6 +127,17 @@ public final class RestApi {
       s.logger().log(Level.WARNING, "rest request failed", e);
       return error(503, "temporarily unavailable");
     }
+  }
+
+  private boolean isBlocked(String client) {
+    long[] window = failures.get(client);
+    return window != null
+        && clock.getAsLong() - window[0] < WINDOW_MILLIS
+        && window[1] >= MAX_FAILED_PER_WINDOW;
+  }
+
+  private void recordFailure(String client) {
+    allow(failures, client, MAX_FAILED_PER_WINDOW);
   }
 
   private boolean authorized(String header) {

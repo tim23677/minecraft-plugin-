@@ -60,4 +60,38 @@ class OptionFlagsTest {
     assertThat(OptionFlags.describe(new OrderOptions(100, false, true), text))
         .isEqualTo("autoclaim");
   }
+
+  @Test
+  void aNoteTakesTheRestOfTheLineAndIsCleaned() {
+    var r =
+        OptionFlags.parse(
+            List.of("autoclaim", "note=Need", "this   for", "<red>my</red>", "farm!"));
+    assertThat(r.ok()).isTrue();
+    assertThat(r.options().autoClaim()).isTrue();
+    assertThat(r.note()).isEqualTo("Need this for redmy/red farm!");
+    assertThat(r.note()).doesNotContain("<").doesNotContain(">");
+  }
+
+  @Test
+  void anEmptyOrOnlyForbiddenNoteIsRejected() {
+    assertThat(OptionFlags.parse(List.of("note=")).ok()).isFalse();
+    assertThat(OptionFlags.parse(List.of("note=<<<>>>")).ok()).isFalse();
+  }
+
+  @Test
+  void suppliersAreAListOfValidNamesAndAtMostTen() {
+    var ok = OptionFlags.parse(List.of("suppliers=Alice,Bob_2"));
+    assertThat(ok.supplierNames()).containsExactly("Alice", "Bob_2");
+    assertThat(ok.hasExtras()).isTrue();
+    assertThat(OptionFlags.parse(List.of("suppliers=Al ice")).ok()).isFalse();
+    assertThat(OptionFlags.parse(List.of("suppliers=a,,b")).ok()).isFalse();
+    assertThat(OptionFlags.parse(List.of("suppliers=" + "a,".repeat(10) + "a")).ok()).isFalse();
+    assertThat(OptionFlags.parse(List.of("suppliers=waytoolongplayername1")).ok()).isFalse();
+    assertThat(OptionFlags.parse(List.of("suppliers=" + "a,".repeat(9) + "a")).ok()).isTrue();
+  }
+
+  @Test
+  void withoutExtrasTheResultSaysSo() {
+    assertThat(OptionFlags.parse(List.of("enchants")).hasExtras()).isFalse();
+  }
 }

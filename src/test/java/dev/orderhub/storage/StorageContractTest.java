@@ -123,6 +123,9 @@ abstract class StorageContractTest {
             "discord_outbox",
             "order_options",
             "order_templates",
+            "order_notes",
+            "order_suppliers",
+            "template_shares",
             "cache_outbox",
             "server_registry",
             "schema_version",
@@ -141,7 +144,7 @@ abstract class StorageContractTest {
         Statement st = c.createStatement();
         var rs = st.executeQuery("SELECT COUNT(*), MIN(LENGTH(checksum)) FROM schema_version")) {
       assertThat(rs.next()).isTrue();
-      assertThat(rs.getInt(1)).isEqualTo(7);
+      assertThat(rs.getInt(1)).isEqualTo(8);
       assertThat(rs.getInt(2)).isEqualTo(64);
     }
   }
@@ -310,7 +313,7 @@ abstract class StorageContractTest {
       for (Future<Integer> f : results) {
         total += f.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
       }
-      assertThat(total).isEqualTo(7);
+      assertThat(total).isEqualTo(8);
     } finally {
       pool.shutdownNow();
     }
@@ -2129,6 +2132,91 @@ abstract class StorageContractTest {
     assertThat(
             tx(storage(), (UnitOfWork u) -> u.orders().countCreatedSince(owner, TestData.T0 + 10)))
         .isZero();
+  }
+
+  @Test
+  void notesAndAllowedSuppliersAreStoredReplacedAndCleared() {
+    UUID owner = UUID.randomUUID();
+    UUID a = UUID.randomUUID();
+    UUID b = UUID.randomUUID();
+    long id =
+        tx(
+                storage(),
+                (UnitOfWork u) ->
+                    u.orders()
+                        .insert(TestData.order(owner, "minecraft:diamond", 100, 5), TestData.T0))
+            .id();
+    assertThat(tx(storage(), (UnitOfWork u) -> u.orders().note(id))).isEmpty();
+    assertThat(tx(storage(), (UnitOfWork u) -> u.orders().allowedSuppliers(id))).isEmpty();
+
+    tx(
+        storage(),
+        (UnitOfWork u) -> {
+          u.orders().saveNote(id, "for the farm");
+          u.orders().saveAllowedSuppliers(id, List.of(a, b, a));
+          return null;
+        });
+    assertThat(tx(storage(), (UnitOfWork u) -> u.orders().note(id))).hasValue("for the farm");
+    assertThat(tx(storage(), (UnitOfWork u) -> u.orders().allowedSuppliers(id)))
+        .containsExactlyInAnyOrder(a, b);
+
+    tx(
+        storage(),
+        (UnitOfWork u) -> {
+          u.orders().saveNote(id, "new text");
+          u.orders().saveAllowedSuppliers(id, List.of(b));
+          return null;
+        });
+    assertThat(tx(storage(), (UnitOfWork u) -> u.orders().note(id))).hasValue("new text");
+    assertThat(tx(storage(), (UnitOfWork u) -> u.orders().allowedSuppliers(id))).containsExactly(b);
+
+    tx(
+        storage(),
+        (UnitOfWork u) -> {
+          u.orders().saveNote(id, " ");
+          u.orders().saveAllowedSuppliers(id, List.of());
+          return null;
+        });
+    assertThat(tx(storage(), (UnitOfWork u) -> u.orders().note(id))).isEmpty();
+    assertThat(tx(storage(), (UnitOfWork u) -> u.orders().allowedSuppliers(id))).isEmpty();
+  }
+
+  @Test
+  void sharedTemplatesAreFoundByCodeUntilTheyAreTooOldAndCodesAreUnique() {
+    UUID owner = UUID.randomUUID();
+    var template =
+        new dev.orderhub.domain.OrderTemplate(
+            0,
+            owner,
+            "ores",
+            TestData.item("minecraft:diamond"),
+            500,
+            16,
+            1,
+            48,
+            new dev.orderhub.domain.OrderOptions(60, true, true),
+            false,
+            TestData.T0);
+
+    assertThat(txBool(storage(), (UnitOfWork u) -> u.templates().share(template, "ABCD2345")))
+        .isTrue();
+    assertThat(txBool(storage(), (UnitOfWork u) -> u.templates().share(template, "ABCD2345")))
+        .isFalse();
+
+    var found = tx(storage(), (UnitOfWork u) -> u.templates().findShared("ABCD2345", TestData.T0));
+    assertThat(found).isPresent();
+    assertThat(found.get().name()).isEqualTo("ores");
+    assertThat(found.get().owner()).isEqualTo(owner);
+    assertThat(found.get().unitPrice()).isEqualTo(500);
+    assertThat(found.get().options())
+        .isEqualTo(new dev.orderhub.domain.OrderOptions(60, true, true));
+    assertThat(
+            tx(storage(), (UnitOfWork u) -> u.templates().findShared("ABCD2345", TestData.T0 + 1)))
+        .isEmpty();
+    assertThat(tx(storage(), (UnitOfWork u) -> u.templates().findShared("UNKNOWN9", 0))).isEmpty();
+    assertThat(tx(storage(), (UnitOfWork u) -> u.templates().purgeSharesBefore(TestData.T0 + 1)))
+        .isEqualTo(1);
+    assertThat(tx(storage(), (UnitOfWork u) -> u.templates().findShared("ABCD2345", 0))).isEmpty();
   }
 
   @Test

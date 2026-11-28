@@ -25,4 +25,20 @@ public interface TemplateRepository {
   List<OrderTemplate> list(UUID owner);
 
   boolean delete(UUID owner, String name);
+
+  /**
+   * Legt eine Kopie der Vorlage unter einem Code zum Teilen ab.
+   *
+   * @return {@code false}, wenn der Code schon vergeben ist
+   */
+  boolean share(OrderTemplate template, String code);
+
+  /** Geteilte Vorlage, wenn sie nicht vor {@code notBefore} geteilt wurde. */
+  Optional<OrderTemplate> findShared(String code, long notBefore);
+
+  /** Entfernt geteilte Vorlagen, die vor {@code cutoff} angelegt wurden. */
+  int purgeSharesBefore(long cutoff);
+
+  /** Zahl der geteilten Vorlagen, die der Spieler angelegt hat. */
+  int countShares(UUID owner);
 }

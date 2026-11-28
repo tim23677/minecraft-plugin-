@@ -750,7 +750,13 @@ public class OrderHubPlugin extends JavaPlugin {
       dev.orderhub.rest.RestApi api =
           new dev.orderhub.rest.RestApi(
               services, token, st.restRequestsPerMinute(), System::currentTimeMillis);
-      rest = dev.orderhub.rest.RestServer.start(st.restBind(), st.restPort(), api, getLogger());
+      rest =
+          dev.orderhub.rest.RestServer.start(
+              st.restBind(),
+              st.restPort(),
+              api,
+              getLogger(),
+              java.util.Set.copyOf(st.restTrustedProxies()));
       getLogger().info("REST interface listening on " + st.restBind() + ":" + st.restPort());
     } catch (java.io.IOException | RuntimeException e) {
       getLogger().log(Level.WARNING, "REST interface could not start", e);

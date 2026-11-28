@@ -315,6 +315,7 @@ public final class DeliveryFlow {
       case BELOW_MINIMUM -> "delivery.below-minimum";
       case SELF_DELIVERY -> "delivery.own-order";
       case DAILY_LIMIT -> "delivery.daily-limit";
+      case NOT_ALLOWED -> "delivery.not-allowed";
       case ORDER_NOT_ACTIVE, ORDER_NOT_FOUND -> "order.not-active";
       default -> "general.busy";
     };

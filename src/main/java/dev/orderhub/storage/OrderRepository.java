@@ -69,6 +69,18 @@ public interface OrderRepository {
    */
   java.util.Map<Long, OrderOptions> optionsFor(java.util.Collection<Long> orderIds);
 
+  /** Notiz des Auftrags, leer ohne Notiz. */
+  java.util.Optional<String> note(long orderId);
+
+  /** Speichert oder ersetzt die Notiz. */
+  void saveNote(long orderId, String note);
+
+  /** Lieferanten, die liefern duerfen. Leer bedeutet: jeder darf liefern. */
+  java.util.Set<UUID> allowedSuppliers(long orderId);
+
+  /** Ersetzt die Liste der erlaubten Lieferanten, leer hebt die Einschraenkung auf. */
+  void saveAllowedSuppliers(long orderId, java.util.Collection<UUID> suppliers);
+
   /** Speichert die Optionen eines neuen oder bestehenden Auftrags. */
   void saveOptions(long orderId, OrderOptions options);
 

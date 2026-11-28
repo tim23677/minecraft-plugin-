@@ -34,6 +34,16 @@ public final class RestServer implements AutoCloseable {
    */
   public static RestServer start(String bind, int port, RestApi api, Logger logger)
       throws IOException {
+    return start(bind, port, api, logger, java.util.Set.of());
+  }
+
+  /**
+   * Wie oben. Kommt die Anfrage von einer der {@code trustedProxies}, gilt die Adresse aus dem
+   * Header {@code X-Forwarded-For} als Client, sonst immer die Adresse der Verbindung.
+   */
+  public static RestServer start(
+      String bind, int port, RestApi api, Logger logger, java.util.Set<String> trustedProxies)
+      throws IOException {
     HttpServer http = HttpServer.create(new InetSocketAddress(bind, port), 16);
     ExecutorService pool =
         Executors.newFixedThreadPool(
@@ -48,7 +58,7 @@ public final class RestServer implements AutoCloseable {
         "/",
         exchange -> {
           try {
-            handle(exchange, api);
+            handle(exchange, api, trustedProxies);
           } catch (RuntimeException e) {
             logger.log(Level.WARNING, "rest handler failed", e);
             send(exchange, 500, "{\"error\":\"internal error\"}");
@@ -60,8 +70,33 @@ public final class RestServer implements AutoCloseable {
     return new RestServer(http, pool);
   }
 
-  private static void handle(HttpExchange exchange, RestApi api) throws IOException {
-    String client = exchange.getRemoteAddress().getAddress().getHostAddress();
+  /**
+   * Der Client einer Anfrage. Nur wenn die Verbindung von einem vertrauenswuerdigen Proxy kommt,
+   * wird {@code X-Forwarded-For} gelesen, und zwar von rechts: die erste Adresse, die selbst kein
+   * vertrauenswuerdiger Proxy ist.
+   */
+  static String clientAddress(
+      String remote, String forwardedFor, java.util.Set<String> trustedProxies) {
+    if (!trustedProxies.contains(remote) || forwardedFor == null || forwardedFor.isBlank()) {
+      return remote;
+    }
+    String[] parts = forwardedFor.split(",");
+    for (int i = parts.length - 1; i >= 0; i--) {
+      String candidate = parts[i].trim();
+      if (!candidate.isEmpty() && candidate.length() <= 64 && !trustedProxies.contains(candidate)) {
+        return candidate;
+      }
+    }
+    return remote;
+  }
+
+  private static void handle(
+      HttpExchange exchange, RestApi api, java.util.Set<String> trustedProxies) throws IOException {
+    String client =
+        clientAddress(
+            exchange.getRemoteAddress().getAddress().getHostAddress(),
+            exchange.getRequestHeaders().getFirst("X-Forwarded-For"),
+            trustedProxies);
     var response =
         api.handle(
             exchange.getRequestMethod(),

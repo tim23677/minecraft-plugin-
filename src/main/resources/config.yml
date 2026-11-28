@@ -79,6 +79,9 @@ rest:
   port: 8765
   token-env: "ORDERHUB_REST_TOKEN"
   requests-per-minute: 60
+  # Addresses of reverse proxies you run. Only requests from these addresses may name the real
+  # client in the X-Forwarded-For header. Without it all clients behind a proxy share one limit.
+  trusted-proxies: []
 
 events:
   # Time zone of the windows below, empty = server time zone (for example Europe/Berlin).

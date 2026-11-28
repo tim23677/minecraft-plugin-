@@ -88,6 +88,54 @@ final class JdbcTemplateRepository implements TemplateRepository {
         > 0;
   }
 
+  @Override
+  public boolean share(OrderTemplate t, String code) {
+    if (jdbc.count("SELECT COUNT(*) FROM template_shares WHERE code = ?", code) > 0) {
+      return false;
+    }
+    jdbc.update(
+        "INSERT INTO template_shares(code, owner_uuid, name, item_key, format_version, item_data, "
+            + "unit_price, quantity, min_delivery, lifetime_hours, tol_durability, tol_ench_min, "
+            + "auto_renew, auto_claim, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        code,
+        t.owner(),
+        t.name(),
+        t.item().itemKey(),
+        t.item().formatVersion(),
+        t.item().data(),
+        t.unitPrice(),
+        t.quantity(),
+        t.minDelivery(),
+        t.lifetimeHours(),
+        t.options().minDurabilityPercent(),
+        t.options().enchantmentsAtLeast(),
+        t.autoRenew(),
+        t.options().autoClaim(),
+        t.createdAt());
+    return true;
+  }
+
+  @Override
+  public Optional<OrderTemplate> findShared(String code, long notBefore) {
+    return jdbc.one(
+        "SELECT 0 AS id, owner_uuid, name, item_key, format_version, item_data, unit_price, "
+            + "quantity, min_delivery, lifetime_hours, tol_durability, tol_ench_min, auto_renew, "
+            + "auto_claim, created_at FROM template_shares WHERE code = ? AND created_at >= ?",
+        JdbcTemplateRepository::map,
+        code,
+        notBefore);
+  }
+
+  @Override
+  public int countShares(UUID owner) {
+    return (int) jdbc.count("SELECT COUNT(*) FROM template_shares WHERE owner_uuid = ?", owner);
+  }
+
+  @Override
+  public int purgeSharesBefore(long cutoff) {
+    return jdbc.update("DELETE FROM template_shares WHERE created_at < ?", cutoff);
+  }
+
   private static OrderTemplate map(java.sql.ResultSet rs) throws java.sql.SQLException {
     return new OrderTemplate(
         rs.getLong("id"),

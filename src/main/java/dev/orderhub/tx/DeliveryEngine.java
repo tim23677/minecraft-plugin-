@@ -54,6 +54,8 @@ public final class DeliveryEngine {
     ORDER_NOT_FOUND,
     ORDER_NOT_ACTIVE,
     SELF_DELIVERY,
+    /** Der Auftrag nimmt nur Lieferungen bestimmter Spieler an. */
+    NOT_ALLOWED,
     BELOW_MINIMUM,
     EXCEEDS_REMAINING,
     /** Das Tageslimit des Lieferanten ist erreicht. */
@@ -172,6 +174,10 @@ public final class DeliveryEngine {
     }
     if (order.owner().equals(r.supplier())) {
       return new PrepareResult(PrepareStatus.SELF_DELIVERY, null, r.quantity(), 0);
+    }
+    var allowed = uow.orders().allowedSuppliers(order.id());
+    if (!allowed.isEmpty() && !allowed.contains(r.supplier())) {
+      return new PrepareResult(PrepareStatus.NOT_ALLOWED, null, r.quantity(), 0);
     }
     if (r.quantity() > order.remaining()) {
       return new PrepareResult(PrepareStatus.EXCEEDS_REMAINING, null, r.quantity(), 0);

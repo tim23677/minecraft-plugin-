@@ -3,6 +3,7 @@ package dev.orderhub.flow;
 import dev.orderhub.bootstrap.Messages;
 import dev.orderhub.bootstrap.Settings;
 import dev.orderhub.domain.ItemSnapshot;
+import dev.orderhub.domain.OrderExtras;
 import dev.orderhub.domain.OrderOptions;
 import dev.orderhub.gui.ConfirmMenu;
 import dev.orderhub.item.ItemCodecException;
@@ -45,6 +46,12 @@ public final class CreateFlow {
 
   /** Wie {@link #start(Player, String, String)}, mit Auftragsoptionen aus dem Befehl. */
   public void start(Player player, String quantity, String price, OrderOptions options) {
+    start(player, quantity, price, options, OrderExtras.EMPTY);
+  }
+
+  /** Wie oben, mit Notiz und bevorzugten Lieferanten. */
+  public void start(
+      Player player, String quantity, String price, OrderOptions options, OrderExtras extras) {
     ItemStack hand = player.getInventory().getItemInMainHand();
     ValidationResult check = s.matcher().validateForOrder(hand);
     if (!check.valid()) {
@@ -76,7 +83,7 @@ public final class CreateFlow {
     template.setAmount(1);
     Settings settings = s.settings().get();
     if (quantity != null && price != null) {
-      withQuantity(player, snapshot, template, quantity, price, options);
+      withQuantity(player, snapshot, template, quantity, price, options, extras);
       return;
     }
     player.sendMessage(
@@ -98,7 +105,7 @@ public final class CreateFlow {
           chat.await(
               player,
               settings.inputTimeoutSeconds(),
-              p -> withQuantity(player, snapshot, template, q, p, options),
+              p -> withQuantity(player, snapshot, template, q, p, options, extras),
               () -> player.sendMessage(s.messages().prefixed("create.cancelled")));
         },
         () -> player.sendMessage(s.messages().prefixed("create.cancelled")));
@@ -110,7 +117,8 @@ public final class CreateFlow {
       ItemStack template,
       String qRaw,
       String pRaw,
-      OrderOptions options) {
+      OrderOptions options,
+      OrderExtras extras) {
     OptionalInt q = parseQuantity(qRaw);
     if (q.isEmpty()) {
       player.sendMessage(
@@ -125,7 +133,7 @@ public final class CreateFlow {
           s.messages().prefixed("general.invalid-amount", Messages.text("input", pRaw)));
       return;
     }
-    review(player, snapshot, template, q.getAsInt(), unit, options);
+    review(player, snapshot, template, q.getAsInt(), unit, options, extras);
   }
 
   /** Startet die Erstellung aus einer Vorlage: gleiche Pruefungen, Zusammenfassung, Bestaetigen. */
@@ -154,7 +162,7 @@ public final class CreateFlow {
                                       .replace('_', '-')))));
       return;
     }
-    review(player, snapshot, template, quantity, unit, options);
+    review(player, snapshot, template, quantity, unit, options, OrderExtras.EMPTY);
   }
 
   private void review(
@@ -163,7 +171,8 @@ public final class CreateFlow {
       ItemStack template,
       int quantityValue,
       long unit,
-      OrderOptions options) {
+      OrderOptions options,
+      OrderExtras extras) {
     OptionalInt q = OptionalInt.of(quantityValue);
     if (unit < s.limits().minPrice() || unit > s.limits().maxPrice()) {
       player.sendMessage(
@@ -206,7 +215,7 @@ public final class CreateFlow {
                     ? PriceCheck.check(unit, rec.get().median(), factor)
                     : PriceCheck.Deviation.NONE;
             if (deviation == PriceCheck.Deviation.NONE) {
-              confirmStep(player, snapshot, template, q.getAsInt(), unit, options);
+              confirmStep(player, snapshot, template, q.getAsInt(), unit, options, extras);
               return;
             }
             player.sendMessage(
@@ -222,7 +231,7 @@ public final class CreateFlow {
           () -> player.sendMessage(s.messages().prefixed("general.database-error")));
       return;
     }
-    confirmStep(player, snapshot, template, q.getAsInt(), unit, options);
+    confirmStep(player, snapshot, template, q.getAsInt(), unit, options, extras);
   }
 
   /** Zusammenfassung und Bestaetigungsmenue, Entity-Kontext. */
@@ -232,7 +241,8 @@ public final class CreateFlow {
       ItemStack template,
       int quantity,
       long unit,
-      OrderOptions options) {
+      OrderOptions options,
+      OrderExtras extras) {
     long total = Money.multiply(unit, quantity);
     boolean exempt = player.hasPermission("orderhub.bypass.fee");
     int feeBp = s.orders().createFeeBpFor(player::hasPermission);
@@ -252,12 +262,20 @@ public final class CreateFlow {
       player.sendMessage(
           s.messages().prefixed("create.options", Messages.text("options", optionText)));
     }
+    if (!extras.isEmpty()) {
+      player.sendMessage(
+          s.messages()
+              .prefixed(
+                  "create.extras",
+                  Messages.text("note", extras.note() == null ? "-" : extras.note()),
+                  Messages.number("count", extras.suppliers().size())));
+    }
     ConfirmMenu confirm =
         new ConfirmMenu(
             s.messages().get("menu.confirm-title"),
             icon(Material.LIME_STAINED_GLASS_PANE, s.messages().get("menu.confirm")),
             icon(Material.RED_STAINED_GLASS_PANE, s.messages().get("menu.cancel")),
-            p -> submit(p, snapshot, template, quantity, unit, exempt, fee, options, feeBp),
+            p -> submit(p, snapshot, template, quantity, unit, exempt, fee, options, feeBp, extras),
             id -> {});
     s.menus().open(player, confirm);
   }
@@ -300,7 +318,8 @@ public final class CreateFlow {
       boolean feeExempt,
       long shownFee,
       OrderOptions options,
-      int feeBp) {
+      int feeBp,
+      OrderExtras extras) {
     Settings settings = s.settings().get();
     long waitMillis = cooldown.tryAcquire(player.getUniqueId(), settings.createCooldownSeconds());
     if (waitMillis > 0) {
@@ -326,7 +345,8 @@ public final class CreateFlow {
             feeExempt,
             shownFee,
             options,
-            feeBp);
+            feeBp,
+            extras);
     Async.supply(
         s.scheduler(),
         s.logger(),

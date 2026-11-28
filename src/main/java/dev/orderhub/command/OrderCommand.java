@@ -173,7 +173,10 @@ public final class OrderCommand implements CommandHandler {
               dev.orderhub.flow.OptionFlags.parse(
                   java.util.Arrays.asList(args).subList(3, args.length));
           if (flags.ok()) {
-            create.start(player, args[1], args[2], flags.options());
+            var extras = extrasOf(player, flags);
+            if (extras.isPresent()) {
+              create.start(player, args[1], args[2], flags.options(), extras.get());
+            }
           } else {
             player.sendMessage(
                 s.messages()
@@ -317,6 +320,25 @@ public final class OrderCommand implements CommandHandler {
     return true;
   }
 
+  /**
+   * Notiz und bevorzugte Lieferanten aus den Optionen. Namen muessen Spielern gehoeren, die dieser
+   * Server kennt (nur Cache, keine Netzabfrage). Meldet dem Spieler, was nicht passt.
+   */
+  private java.util.Optional<dev.orderhub.domain.OrderExtras> extrasOf(
+      Player player, dev.orderhub.flow.OptionFlags.Result flags) {
+    java.util.Set<java.util.UUID> ids = new java.util.LinkedHashSet<>();
+    for (String name : flags.supplierNames()) {
+      org.bukkit.OfflinePlayer known = org.bukkit.Bukkit.getOfflinePlayerIfCached(name);
+      if (known == null) {
+        player.sendMessage(
+            s.messages().prefixed("create.suppliers-unknown", Messages.text("input", name)));
+        return java.util.Optional.empty();
+      }
+      ids.add(known.getUniqueId());
+    }
+    return java.util.Optional.of(new dev.orderhub.domain.OrderExtras(flags.note(), ids));
+  }
+
   /** {@code /order market [sortierung] [suchtext...] [min=preis] [max=preis]}. */
   private void openMarket(Player player, String[] args) {
     var parsed = dev.orderhub.flow.MarketArgs.parse(args);
@@ -399,7 +421,7 @@ public final class OrderCommand implements CommandHandler {
       return filter(dev.orderhub.flow.OptionFlags.SUGGESTIONS, args[args.length - 1]);
     }
     if (args.length == 2 && args[0].equalsIgnoreCase("template")) {
-      return filter(List.of("save", "use", "delete", "list"), args[1]);
+      return filter(List.of("save", "use", "delete", "list", "share", "import"), args[1]);
     }
     return List.of();
   }

@@ -86,6 +86,9 @@ public final class InMemoryStorage implements Storage {
     Map<Long, dev.orderhub.domain.OrderOptions> options = new HashMap<>();
     Map<String, dev.orderhub.domain.OrderTemplate> templates = new LinkedHashMap<>();
     long nextTemplateId = 1;
+    Map<Long, String> notes = new HashMap<>();
+    Map<Long, java.util.Set<UUID>> suppliers = new HashMap<>();
+    Map<String, dev.orderhub.domain.OrderTemplate> shares = new LinkedHashMap<>();
 
     State copy() {
       State s = new State();
@@ -107,6 +110,9 @@ public final class InMemoryStorage implements Storage {
       s.options = new HashMap<>(options);
       s.templates = new LinkedHashMap<>(templates);
       s.nextTemplateId = nextTemplateId;
+      s.notes = new HashMap<>(notes);
+      s.suppliers = new HashMap<>(suppliers);
+      s.shares = new LinkedHashMap<>(shares);
       return s;
     }
   }
@@ -433,6 +439,36 @@ public final class InMemoryStorage implements Storage {
         public boolean delete(UUID owner, String name) {
           return s.templates.remove(key(owner, name)) != null;
         }
+
+        @Override
+        public boolean share(dev.orderhub.domain.OrderTemplate t, String code) {
+          if (s.shares.containsKey(code)) {
+            return false;
+          }
+          s.shares.put(code, t);
+          return true;
+        }
+
+        @Override
+        public java.util.Optional<dev.orderhub.domain.OrderTemplate> findShared(
+            String code, long notBefore) {
+          var found = s.shares.get(code);
+          return found == null || found.createdAt() < notBefore
+              ? java.util.Optional.empty()
+              : java.util.Optional.of(found);
+        }
+
+        @Override
+        public int countShares(UUID owner) {
+          return (int) s.shares.values().stream().filter(x -> x.owner().equals(owner)).count();
+        }
+
+        @Override
+        public int purgeSharesBefore(long cutoff) {
+          int before = s.shares.size();
+          s.shares.values().removeIf(x -> x.createdAt() < cutoff);
+          return before - s.shares.size();
+        }
       };
     }
 
@@ -649,6 +685,34 @@ public final class InMemoryStorage implements Storage {
           }
         }
         return out;
+      }
+
+      @Override
+      public Optional<String> note(long orderId) {
+        return Optional.ofNullable(s.notes.get(orderId));
+      }
+
+      @Override
+      public void saveNote(long orderId, String note) {
+        if (note == null || note.isBlank()) {
+          s.notes.remove(orderId);
+        } else {
+          s.notes.put(orderId, note);
+        }
+      }
+
+      @Override
+      public java.util.Set<UUID> allowedSuppliers(long orderId) {
+        return new java.util.LinkedHashSet<>(s.suppliers.getOrDefault(orderId, java.util.Set.of()));
+      }
+
+      @Override
+      public void saveAllowedSuppliers(long orderId, java.util.Collection<UUID> suppliers) {
+        if (suppliers.isEmpty()) {
+          s.suppliers.remove(orderId);
+        } else {
+          s.suppliers.put(orderId, new java.util.LinkedHashSet<>(suppliers));
+        }
       }
 
       @Override

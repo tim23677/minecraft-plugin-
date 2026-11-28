@@ -362,6 +362,38 @@ final class JdbcOrderRepository implements OrderRepository {
   }
 
   @Override
+  public java.util.Optional<String> note(long orderId) {
+    return jdbc.one(
+        "SELECT note FROM order_notes WHERE order_id = ?", rs -> rs.getString(1), orderId);
+  }
+
+  @Override
+  public void saveNote(long orderId, String note) {
+    jdbc.update("DELETE FROM order_notes WHERE order_id = ?", orderId);
+    if (note != null && !note.isBlank()) {
+      jdbc.update("INSERT INTO order_notes(order_id, note) VALUES (?,?)", orderId, note);
+    }
+  }
+
+  @Override
+  public java.util.Set<UUID> allowedSuppliers(long orderId) {
+    return new java.util.LinkedHashSet<>(
+        jdbc.list(
+            "SELECT supplier_uuid FROM order_suppliers WHERE order_id = ? ORDER BY supplier_uuid",
+            rs -> Jdbc.uuid(rs, "supplier_uuid"),
+            orderId));
+  }
+
+  @Override
+  public void saveAllowedSuppliers(long orderId, java.util.Collection<UUID> suppliers) {
+    jdbc.update("DELETE FROM order_suppliers WHERE order_id = ?", orderId);
+    for (UUID supplier : new java.util.LinkedHashSet<>(suppliers)) {
+      jdbc.update(
+          "INSERT INTO order_suppliers(order_id, supplier_uuid) VALUES (?,?)", orderId, supplier);
+    }
+  }
+
+  @Override
   public void saveOptions(long orderId, OrderOptions options) {
     jdbc.update("DELETE FROM order_options WHERE order_id = ?", orderId);
     jdbc.update(

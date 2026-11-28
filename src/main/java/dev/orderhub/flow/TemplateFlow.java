@@ -47,6 +47,8 @@ public final class TemplateFlow {
       case "use" -> use(player, args);
       case "delete" -> delete(player, args);
       case "list" -> list(player);
+      case "share" -> share(player, args);
+      case "import" -> importShared(player, args);
       default -> player.sendMessage(s.messages().prefixed("template.usage"));
     }
   }
@@ -72,6 +74,10 @@ public final class TemplateFlow {
     if (!flags.ok()) {
       player.sendMessage(
           s.messages().prefixed("create.options-invalid", Messages.text("input", flags.invalid())));
+      return;
+    }
+    if (flags.hasExtras()) {
+      player.sendMessage(s.messages().prefixed("template.no-extras"));
       return;
     }
     int quantity = Integer.parseInt(args[2]);
@@ -217,6 +223,161 @@ public final class TemplateFlow {
         },
         orphan -> {},
         () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+  }
+
+  /** Hoechstzahl gleichzeitig geteilter Vorlagen je Spieler. */
+  static final int MAX_SHARES_PER_PLAYER = 10;
+
+  /** Wie lange ein Code gilt. */
+  static final long SHARE_VALID_MILLIS = 7L * 24 * 3_600_000L;
+
+  private static final String CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  private static final Pattern CODE = Pattern.compile("[A-Z2-9]{8}");
+  private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+
+  private static String newCode() {
+    StringBuilder code = new StringBuilder(8);
+    for (int i = 0; i < 8; i++) {
+      code.append(CODE_ALPHABET.charAt(RANDOM.nextInt(CODE_ALPHABET.length())));
+    }
+    return code.toString();
+  }
+
+  private void share(Player player, String[] args) {
+    if (!validName(player, args)) {
+      return;
+    }
+    String name = args[1];
+    Async.supply(
+        s.scheduler(),
+        s.logger(),
+        player,
+        () ->
+            s.storage()
+                .transact(uow -> {
+                  uow.templates().purgeSharesBefore(uow.now() - SHARE_VALID_MILLIS);
+                  Optional<OrderTemplate> own = uow.templates().find(player.getUniqueId(), name);
+                  if (own.isEmpty()) {
+                    return "missing";
+                  }
+                  if (uow.templates().countShares(player.getUniqueId()) >= MAX_SHARES_PER_PLAYER) {
+                    return "limit";
+                  }
+                  OrderTemplate copy = own.get();
+                  OrderTemplate shared =
+                      new OrderTemplate(
+                          0,
+                          copy.owner(),
+                          copy.name(),
+                          copy.item(),
+                          copy.unitPrice(),
+                          copy.quantity(),
+                          copy.minDelivery(),
+                          copy.lifetimeHours(),
+                          copy.options(),
+                          copy.autoRenew(),
+                          uow.now());
+                  for (int attempt = 0; attempt < 5; attempt++) {
+                    String code = newCode();
+                    if (uow.templates().share(shared, code)) {
+                      return code;
+                    }
+                  }
+                  return "busy";
+                })
+                .join(),
+        result ->
+            player.sendMessage(
+                switch (result) {
+                  case "missing" ->
+                      s.messages().prefixed("template.not-found", Messages.text("name", name));
+                  case "limit" ->
+                      s.messages()
+                          .prefixed(
+                              "template.share-limit",
+                              Messages.number("max", MAX_SHARES_PER_PLAYER));
+                  case "busy" -> s.messages().prefixed("general.busy");
+                  default ->
+                      s.messages()
+                          .prefixed(
+                              "template.shared",
+                              Messages.text("name", name),
+                              Messages.text("code", result),
+                              Messages.number("days", SHARE_VALID_MILLIS / (24 * 3_600_000L)));
+                }),
+        orphan -> {},
+        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+  }
+
+  private void importShared(Player player, String[] args) {
+    if (args.length != 2 || !CODE.matcher(args[1].toUpperCase(Locale.ROOT)).matches()) {
+      player.sendMessage(s.messages().prefixed("template.import-usage"));
+      return;
+    }
+    String code = args[1].toUpperCase(Locale.ROOT);
+    Async.supply(
+        s.scheduler(),
+        s.logger(),
+        player,
+        () ->
+            s.storage()
+                .transact(uow -> {
+                  Optional<OrderTemplate> shared =
+                      uow.templates().findShared(code, uow.now() - SHARE_VALID_MILLIS);
+                  if (shared.isEmpty()) {
+                    return Optional.<String>empty();
+                  }
+                  OrderTemplate source = shared.get();
+                  String name = freeName(uow, player.getUniqueId(), source.name());
+                  OrderTemplate mine =
+                      new OrderTemplate(
+                          0,
+                          player.getUniqueId(),
+                          name,
+                          source.item(),
+                          source.unitPrice(),
+                          source.quantity(),
+                          source.minDelivery(),
+                          source.lifetimeHours(),
+                          source.options(),
+                          source.autoRenew(),
+                          uow.now());
+                  return Optional.of(
+                      uow.templates().save(mine, MAX_PER_PLAYER) ? name : "\u0000limit");
+                })
+                .join(),
+        result -> {
+          if (result.isEmpty()) {
+            player.sendMessage(s.messages().prefixed("template.import-not-found"));
+          } else if (result.get().equals("\u0000limit")) {
+            player.sendMessage(
+                s.messages().prefixed("template.limit", Messages.number("max", MAX_PER_PLAYER)));
+          } else {
+            player.sendMessage(
+                s.messages().prefixed("template.imported", Messages.text("name", result.get())));
+          }
+        },
+        orphan -> {},
+        () -> player.sendMessage(s.messages().prefixed("general.database-error")));
+  }
+
+  /** Ein Name, den der Spieler noch nicht benutzt: der Wunschname, sonst mit Zaehler. */
+  private static String freeName(
+      dev.orderhub.storage.UnitOfWork uow, java.util.UUID owner, String wanted) {
+    if (uow.templates().find(owner, wanted).isEmpty()) {
+      return wanted;
+    }
+    for (int n = 2; n < 100; n++) {
+      String suffix = "-" + n;
+      String base =
+          wanted.length() + suffix.length() > 32
+              ? wanted.substring(0, 32 - suffix.length())
+              : wanted;
+      if (uow.templates().find(owner, base + suffix).isEmpty()) {
+        return base + suffix;
+      }
+    }
+    return wanted;
   }
 
   private static final List<Integer> MENU_SLOTS =

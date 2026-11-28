@@ -122,7 +122,7 @@ class RestApiTest extends FlowTestBase {
   }
 
   @Test
-  void tooManyFailedAttemptsAreBlockedEvenForTheRightTokenLater() {
+  void afterTooManyFailedAttemptsEvenTheRightTokenIsRefusedForThatClientOnly() {
     RestApi api = api(1_000);
     for (int i = 0; i < 10; i++) {
       assertThat(
@@ -131,10 +131,27 @@ class RestApiTest extends FlowTestBase {
     }
     assertThat(api.handle("GET", "/v1/health", null, "Bearer nope-nope-nope-nope", "evil").status())
         .isEqualTo(429);
+    // Auch der richtige Token hilft dem blockierten Client nicht: der Token wird gar nicht
+    // geprueft.
+    assertThat(api.handle("GET", "/v1/health", null, AUTH, "evil").status()).isEqualTo(429);
     assertThat(api.handle("GET", "/v1/health", null, AUTH, "good").status()).isEqualTo(200);
     clock.addAndGet(61_000);
-    assertThat(api.handle("GET", "/v1/health", null, "Bearer nope-nope-nope-nope", "evil").status())
-        .isEqualTo(401);
+    assertThat(api.handle("GET", "/v1/health", null, AUTH, "evil").status()).isEqualTo(200);
+  }
+
+  @Test
+  void unauthenticatedRequestsDoNotUseUpTheQuotaOfAuthenticatedOnes() {
+    RestApi api = api(3);
+    for (int i = 0; i < 9; i++) {
+      api.handle("GET", "/v1/health", null, null, "shared-proxy");
+    }
+    // Der Client ist nach 10 Fehlversuchen noch nicht gesperrt (nur 9) und hat sein Kontingent
+    // nicht verbraucht.
+    for (int i = 0; i < 3; i++) {
+      assertThat(api.handle("GET", "/v1/health", null, AUTH, "shared-proxy").status())
+          .isEqualTo(200);
+    }
+    assertThat(api.handle("GET", "/v1/health", null, AUTH, "shared-proxy").status()).isEqualTo(429);
   }
 
   @Test

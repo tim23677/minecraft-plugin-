@@ -52,7 +52,8 @@ public final class OrderService {
       boolean feeExempt,
       long expectedFee,
       OrderOptions options,
-      Integer feeBp) {
+      Integer feeBp,
+      dev.orderhub.domain.OrderExtras extras) {
 
     /** Kein erwarteter Betrag: die Gebuehr wird nicht gegen eine Anzeige geprueft. */
     public static final long FEE_UNCHECKED = -1;
@@ -143,11 +144,47 @@ public final class OrderService {
           feeExempt,
           expectedFee,
           options,
-          null);
+          null,
+          dev.orderhub.domain.OrderExtras.EMPTY);
+    }
+
+    /** Mit ausdruecklichem Gebuehrensatz, ohne Zusaetze. */
+    public CreateOrderRequest(
+        UUID requestId,
+        UUID owner,
+        ItemSnapshot item,
+        long unitPrice,
+        int quantity,
+        int minDelivery,
+        Duration lifetime,
+        boolean autoRenew,
+        String category,
+        int maxOpenOrders,
+        boolean feeExempt,
+        long expectedFee,
+        OrderOptions options,
+        Integer feeBp) {
+      this(
+          requestId,
+          owner,
+          item,
+          unitPrice,
+          quantity,
+          minDelivery,
+          lifetime,
+          autoRenew,
+          category,
+          maxOpenOrders,
+          feeExempt,
+          expectedFee,
+          options,
+          feeBp,
+          dev.orderhub.domain.OrderExtras.EMPTY);
     }
 
     public CreateOrderRequest {
       Objects.requireNonNull(options, "options");
+      Objects.requireNonNull(extras, "extras");
       Objects.requireNonNull(requestId, "requestId");
       Objects.requireNonNull(owner, "owner");
       Objects.requireNonNull(item, "item");
@@ -451,6 +488,12 @@ public final class OrderService {
                 now);
     if (!r.options().equals(OrderOptions.EXACT)) {
       uow.orders().saveOptions(order.id(), r.options());
+    }
+    if (r.extras().note() != null) {
+      uow.orders().saveNote(order.id(), r.extras().note());
+    }
+    if (!r.extras().suppliers().isEmpty()) {
+      uow.orders().saveAllowedSuppliers(order.id(), r.extras().suppliers());
     }
     uow.ledger()
         .append(

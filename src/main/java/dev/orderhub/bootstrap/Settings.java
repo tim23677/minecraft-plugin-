@@ -71,6 +71,7 @@ public record Settings(
     int restPort,
     String restTokenEnv,
     int restRequestsPerMinute,
+    List<String> restTrustedProxies,
     List<String> warnings) {
 
   public Settings {
@@ -78,6 +79,7 @@ public record Settings(
     blockedTags = List.copyOf(blockedTags);
     allowedComponents = List.copyOf(allowedComponents);
     componentPresets = List.copyOf(componentPresets);
+    restTrustedProxies = List.copyOf(restTrustedProxies);
     warnings = List.copyOf(warnings);
   }
 
@@ -159,6 +161,7 @@ public record Settings(
         range(cfg, "rest.port", 8765, 1024, 65_535, warnings),
         str(cfg, "rest.token-env", "ORDERHUB_REST_TOKEN"),
         range(cfg, "rest.requests-per-minute", 60, 1, 6_000, warnings),
+        List.copyOf(cfg.getStringList("rest.trusted-proxies")),
         List.copyOf(warnings));
   }
 

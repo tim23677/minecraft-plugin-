@@ -39,7 +39,12 @@ public final class InfoFlow {
             s.storage()
                 .transact(uow -> {
                   Optional<Order> order = uow.orders().find(orderId);
-                  return order.map(o -> new Found(o, uow.orders().options(o.id())));
+                  return order.map(o ->
+                      new Found(
+                          o,
+                          uow.orders().options(o.id()),
+                          uow.orders().note(o.id()).orElse(null),
+                          uow.orders().allowedSuppliers(o.id()).size()));
                 })
                 .join(),
         found -> {
@@ -49,12 +54,23 @@ public final class InfoFlow {
             return;
           }
           player.sendMessage(render(found.get()));
+          if (found.get().note() != null) {
+            player.sendMessage(
+                s.messages()
+                    .prefixed("order.info-note", Messages.text("note", found.get().note())));
+          }
+          if (found.get().suppliers() > 0) {
+            player.sendMessage(
+                s.messages()
+                    .prefixed(
+                        "order.info-suppliers", Messages.number("count", found.get().suppliers())));
+          }
         },
         orphan -> {},
         () -> player.sendMessage(s.messages().prefixed("general.database-error")));
   }
 
-  private record Found(Order order, OrderOptions options) {}
+  private record Found(Order order, OrderOptions options, String note, int suppliers) {}
 
   private net.kyori.adventure.text.Component render(Found f) {
     Order o = f.order();
