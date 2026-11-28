@@ -82,13 +82,13 @@ public final class ReviewMenu {
     }
     PagedMenu<JournalEntry> menu =
         new PagedMenu<>(
-            s.messages().get("review-menu.title", Messages.number("count", entries.size())),
+            s.messages(player).get("review-menu.title", Messages.number("count", entries.size())),
             6,
             slots,
             PREVIOUS,
             NEXT,
-            named(Material.ARROW, s.messages().get("menu.previous"), List.of()),
-            named(Material.ARROW, s.messages().get("menu.next"), List.of()),
+            named(Material.ARROW, s.messages(player).get("menu.previous"), List.of()),
+            named(Material.ARROW, s.messages(player).get("menu.next"), List.of()),
             e -> Button.of(entryIcon(e), ctx -> actions(ctx.player(), e)));
     menu.setItems(entries);
     s.menus().open(player, menu);
@@ -119,35 +119,36 @@ public final class ReviewMenu {
       player.sendMessage(s.messages(player).prefixed("general.no-permission"));
       return;
     }
-    ControlledMenu menu = new ControlledMenu(s.messages().get("review-menu.actions-title"), 3);
+    ControlledMenu menu =
+        new ControlledMenu(s.messages(player).get("review-menu.actions-title"), 3);
     menu.put(
         PAID,
         Button.of(
             named(
                 Material.LIME_DYE,
-                s.messages().get("review-menu.paid"),
-                List.of(s.messages().get("review-menu.paid-hint"))),
+                s.messages(player).get("review-menu.paid"),
+                List.of(s.messages(player).get("review-menu.paid-hint"))),
             ctx -> reason(ctx.player(), e, AdminService.Resolution.PAID)));
     menu.put(
         REFUND,
         Button.of(
             named(
                 Material.GOLD_INGOT,
-                s.messages().get("review-menu.refund"),
-                List.of(s.messages().get("review-menu.refund-hint"))),
+                s.messages(player).get("review-menu.refund"),
+                List.of(s.messages(player).get("review-menu.refund-hint"))),
             ctx -> reason(ctx.player(), e, AdminService.Resolution.REFUND)));
     menu.put(
         DISCARD,
         Button.of(
             named(
                 Material.RED_DYE,
-                s.messages().get("review-menu.discard"),
-                List.of(s.messages().get("review-menu.discard-hint"))),
+                s.messages(player).get("review-menu.discard"),
+                List.of(s.messages(player).get("review-menu.discard-hint"))),
             ctx -> reason(ctx.player(), e, AdminService.Resolution.DISCARD)));
     menu.put(
         BACK,
         Button.of(
-            named(Material.BARRIER, s.messages().get("review-menu.back"), List.of()),
+            named(Material.BARRIER, s.messages(player).get("review-menu.back"), List.of()),
             ctx -> {
               ctx.player().closeInventory();
               open(ctx.player());
@@ -175,7 +176,7 @@ public final class ReviewMenu {
       return;
     }
     Component title =
-        s.messages()
+        s.messages(player)
             .get(
                 "review-menu.confirm-title",
                 Messages.text("how", how.name()),
@@ -183,8 +184,12 @@ public final class ReviewMenu {
     ConfirmMenu menu =
         new ConfirmMenu(
             title,
-            named(Material.LIME_STAINED_GLASS_PANE, s.messages().get("menu.confirm"), List.of()),
-            named(Material.RED_STAINED_GLASS_PANE, s.messages().get("menu.cancel"), List.of()),
+            named(
+                Material.LIME_STAINED_GLASS_PANE,
+                s.messages(player).get("menu.confirm"),
+                List.of()),
+            named(
+                Material.RED_STAINED_GLASS_PANE, s.messages(player).get("menu.cancel"), List.of()),
             p -> resolve(p, e, how, reason),
             id -> {});
     s.menus().open(player, menu);

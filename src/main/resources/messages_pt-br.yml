@@ -358,3 +358,18 @@ review-menu:
   prompt-reason: "<gray>Digite o motivo no chat, ou <white><cancel></white> para cancelar."
   cancelled: "<gray>Revisão cancelada."
   confirm-title: "<dark_gray><how> <id>"
+
+shopping-list:
+  usage: "<gray>Use <white>/order list add [quantidade] [preço]</white> com o item na mão, depois <white>show</white>, <white>remove [nº]</white>, <white>clear</white> ou <white>submit</white>."
+  added: "<green>Adicionado à lista de compras (<count> de <max>)."
+  full: "<red>Sua lista de compras está cheia (<max> entradas). Remova uma ou envie a lista."
+  empty: "<gray>Sua lista de compras está vazia."
+  header: "<gradient:#4ea8de:#7b6cf6>Lista de compras, <count> entradas</gradient>"
+  line: "<gray><nr>) <white><quantity>x <item></white> a <white><unit></white>, total <white><total>"
+  total: "<gray>No total <white><total></white>, taxas <white><fee></white>."
+  removed: "<green>Entrada <nr> removida."
+  bad-number: "<red>'<input>' não é uma entrada da sua lista."
+  cleared: "<green>Lista de compras esvaziada."
+  confirm-title: "<dark_gray>Criar todos os pedidos"
+  done: "<green>Todos os <created> pedidos foram criados. Reservado no total <total>."
+  partial: "<yellow><created> de <count> pedidos criados (reservado <total>), parou em <reason>. O resto não foi cobrado e continua na sua lista."

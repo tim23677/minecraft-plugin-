@@ -61,7 +61,7 @@ public final class CreateFlow {
                   "create.item-rejected",
                   Messages.text(
                       "reason",
-                      s.messages()
+                      s.messages(player)
                           .raw(
                               "reject."
                                   + check
@@ -152,7 +152,7 @@ public final class CreateFlow {
                   "create.item-rejected",
                   Messages.text(
                       "reason",
-                      s.messages()
+                      s.messages(player)
                           .raw(
                               "reject."
                                   + check
@@ -257,7 +257,7 @@ public final class CreateFlow {
                 Messages.text("total", Money.format(total)),
                 Messages.text("fee", Money.format(fee))));
     String optionText =
-        OptionFlags.describe(options, key -> s.messages().raw(OptionFlags.messageKey(key)));
+        OptionFlags.describe(options, key -> s.messages(player).raw(OptionFlags.messageKey(key)));
     if (!optionText.isEmpty()) {
       player.sendMessage(
           s.messages(player).prefixed("create.options", Messages.text("options", optionText)));
@@ -272,9 +272,9 @@ public final class CreateFlow {
     }
     ConfirmMenu confirm =
         new ConfirmMenu(
-            s.messages().get("menu.confirm-title"),
-            icon(Material.LIME_STAINED_GLASS_PANE, s.messages().get("menu.confirm")),
-            icon(Material.RED_STAINED_GLASS_PANE, s.messages().get("menu.cancel")),
+            s.messages(player).get("menu.confirm-title"),
+            icon(Material.LIME_STAINED_GLASS_PANE, s.messages(player).get("menu.confirm")),
+            icon(Material.RED_STAINED_GLASS_PANE, s.messages(player).get("menu.cancel")),
             p -> submit(p, snapshot, template, quantity, unit, exempt, fee, options, feeBp, extras),
             id -> {});
     s.menus().open(player, confirm);
@@ -354,6 +354,52 @@ public final class CreateFlow {
         () -> s.orders().createOrder(request),
         result -> report(player, template, snapshot, quantity, unit, result),
         orphan -> {});
+  }
+
+  /**
+   * Legt einen vorher bestaetigten Auftrag an (Async-Thread). Fuer Aufrufer, die Summe und Gebuehr
+   * selbst angezeigt und bestaetigen lassen haben, zum Beispiel die Einkaufsliste.
+   */
+  OrderService.CreateResult createConfirmed(
+      UUID owner,
+      ItemSnapshot snapshot,
+      ItemStack template,
+      int quantity,
+      long unit,
+      OrderOptions options,
+      int feeBp,
+      boolean feeExempt,
+      long shownFee,
+      int maxOpenOrders) {
+    return s.orders()
+        .createOrder(
+            new OrderService.CreateOrderRequest(
+                UUID.randomUUID(),
+                owner,
+                snapshot,
+                unit,
+                quantity,
+                1,
+                Duration.ofHours(s.settings().get().expiryHours()),
+                false,
+                categoryOf(template),
+                maxOpenOrders,
+                feeExempt,
+                shownFee,
+                options,
+                feeBp,
+                OrderExtras.EMPTY));
+  }
+
+  /** Statistik, Ereignisse und Discord nach einem erfolgreich angelegten Auftrag. */
+  void created(
+      Player player,
+      ItemStack template,
+      ItemSnapshot snapshot,
+      int quantity,
+      long unit,
+      OrderService.CreateResult result) {
+    afterCreated(player, template, snapshot, quantity, unit, result);
   }
 
   private void report(

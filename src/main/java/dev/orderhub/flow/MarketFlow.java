@@ -188,7 +188,7 @@ public final class MarketFlow {
     if (fresh) {
       Component title =
           l.title().isEmpty()
-              ? s.messages().get("menu.marketplace-title")
+              ? s.messages(player).get("menu.marketplace-title")
               : MiniMessage.miniMessage().deserialize(l.title());
       st.menu = new ControlledMenu(title, l.rows());
     }
@@ -256,7 +256,7 @@ public final class MarketFlow {
                     "category",
                     "menu.market.category",
                     Messages.text("category", categoryName(st.filter.category()))),
-                s.messages().get("menu.market.category-hint")),
+                s.messages(player).get("menu.market.category-hint")),
             ctx -> {
               st.filter = st.filter.withCategory(nextCategory(st.filter.category()));
               reset(ctx.player(), st);
@@ -268,7 +268,7 @@ public final class MarketFlow {
                 "sort",
                 Material.HOPPER,
                 text("sort", "menu.market.sort", Messages.text("sort", sortName(st.filter.sort()))),
-                s.messages().get("menu.market.sort-hint")),
+                s.messages(player).get("menu.market.sort-hint")),
             ctx -> {
               OrderQuery.Sort[] all = OrderQuery.Sort.values();
               OrderQuery.Sort next = all[(st.filter.sort().ordinal() + 1) % all.length];
@@ -285,7 +285,7 @@ public final class MarketFlow {
                     "search",
                     "menu.market.search",
                     Messages.text("text", st.filter.text() == null ? "-" : st.filter.text())),
-                s.messages().get("menu.market.search-hint")),
+                s.messages(player).get("menu.market.search-hint")),
             ctx -> askSearch(ctx.player(), st)));
   }
 

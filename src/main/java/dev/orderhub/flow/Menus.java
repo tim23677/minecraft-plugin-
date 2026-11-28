@@ -90,7 +90,7 @@ public final class Menus {
         orders -> {
           PagedMenu<Order> menu =
               new PagedMenu<>(
-                  s.messages().get("menu.marketplace-title"),
+                  s.messages(player).get("menu.marketplace-title"),
                   6,
                   CONTENT,
                   45,
@@ -135,7 +135,7 @@ public final class Menus {
         orders -> {
           PagedMenu<Order> menu =
               new PagedMenu<>(
-                  s.messages().get("menu.my-orders-title"),
+                  s.messages(player).get("menu.my-orders-title"),
                   6,
                   CONTENT,
                   45,
@@ -178,9 +178,9 @@ public final class Menus {
     }
     ConfirmMenu confirm =
         new ConfirmMenu(
-            s.messages().get("menu.confirm-title"),
-            named(Material.LIME_STAINED_GLASS_PANE, s.messages().get("menu.confirm")),
-            named(Material.RED_STAINED_GLASS_PANE, s.messages().get("menu.cancel")),
+            s.messages(player).get("menu.confirm-title"),
+            named(Material.LIME_STAINED_GLASS_PANE, s.messages(player).get("menu.confirm")),
+            named(Material.RED_STAINED_GLASS_PANE, s.messages(player).get("menu.cancel")),
             p -> cancel(p, order.id()),
             id -> {});
     s.menus().open(player, confirm);
@@ -210,15 +210,15 @@ public final class Menus {
           player.sendMessage(
               switch (r.status()) {
                 case OK ->
-                    s.messages()
+                    s.messages(player)
                         .prefixed(
                             "order.cancelled",
                             Messages.number("id", orderId),
                             Messages.text("refund", Money.format(r.refunded())));
                 case NOT_FOUND ->
-                    s.messages().prefixed("order.not-found", Messages.number("id", orderId));
-                case NOT_OWNER -> s.messages().prefixed("order.not-yours");
-                default -> s.messages().prefixed("order.not-active");
+                    s.messages(player).prefixed("order.not-found", Messages.number("id", orderId));
+                case NOT_OWNER -> s.messages(player).prefixed("order.not-yours");
+                default -> s.messages(player).prefixed("order.not-active");
               });
         },
         orphan -> {});
@@ -237,7 +237,7 @@ public final class Menus {
           }
           PagedMenu<ParcelRepository.Parcel> menu =
               new PagedMenu<>(
-                  s.messages().get("menu.claims-title"),
+                  s.messages(player).get("menu.claims-title"),
                   6,
                   CONTENT,
                   45,

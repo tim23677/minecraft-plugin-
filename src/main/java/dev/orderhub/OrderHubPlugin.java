@@ -401,6 +401,9 @@ public class OrderHubPlugin extends JavaPlugin {
             services, create, deliveryFlow, menuViews, claimFlow, returnFlow, insightsFlow);
     orderCommand.sell(new dev.orderhub.flow.SellFlow(services, deliveryFlow));
     orderCommand.createMenu(new dev.orderhub.flow.CreateMenu(services, chat, create));
+    dev.orderhub.flow.ShoppingList shoppingList =
+        new dev.orderhub.flow.ShoppingList(services, create);
+    orderCommand.shoppingList(shoppingList);
     orderCommand.renewal(new dev.orderhub.flow.RenewFlow(services));
     orderCommand.orderInfo(new dev.orderhub.flow.InfoFlow(services));
     orderCommand.topFlow(new dev.orderhub.flow.TopFlow(services));
@@ -423,6 +426,7 @@ public class OrderHubPlugin extends JavaPlugin {
     pm.registerEvents(new MenuListener(menus, getLogger()), this);
     pm.registerEvents(chat, this);
     pm.registerEvents(new dev.orderhub.flow.CooldownListener(create), this);
+    pm.registerEvents(shoppingList, this);
     pm.registerEvents(new JoinListener(services, returnFlow, claimFlow), this);
 
     // Recovery zuerst, die periodischen Worker starten erst danach (auch wenn Recovery

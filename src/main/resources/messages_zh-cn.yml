@@ -358,3 +358,18 @@ review-menu:
   prompt-reason: "<gray>在聊天中输入原因，或输入 <white><cancel></white> 取消。"
   cancelled: "<gray>复核已取消。"
   confirm-title: "<dark_gray><how> <id>"
+
+shopping-list:
+  usage: "<gray>手持物品使用 <white>/order list add [数量] [单价]</white>，然后使用 <white>show</white>、<white>remove [编号]</white>、<white>clear</white> 或 <white>submit</white>。"
+  added: "<green>已加入购物清单（<count> / <max>）。"
+  full: "<red>你的购物清单已满（<max> 条）。请删除一条或提交清单。"
+  empty: "<gray>你的购物清单是空的。"
+  header: "<gradient:#4ea8de:#7b6cf6>购物清单，共 <count> 条</gradient>"
+  line: "<gray><nr>) <white><quantity>x <item></white> 单价 <white><unit></white>，合计 <white><total>"
+  total: "<gray>总计 <white><total></white>，手续费 <white><fee></white>。"
+  removed: "<green>已删除第 <nr> 条。"
+  bad-number: "<red>'<input>' 不是清单中的条目。"
+  cleared: "<green>购物清单已清空。"
+  confirm-title: "<dark_gray>创建全部订单"
+  done: "<green>全部 <created> 个订单已创建，共预留 <total>。"
+  partial: "<yellow>已创建 <count> 个订单中的 <created> 个（预留 <total>），在 <reason> 处停止。其余未扣款，仍保留在清单中。"

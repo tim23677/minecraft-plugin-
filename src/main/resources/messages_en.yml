@@ -358,3 +358,18 @@ review-menu:
   prompt-reason: "<gray>Type the reason in chat, or <white><cancel></white> to abort."
   cancelled: "<gray>Review cancelled."
   confirm-title: "<dark_gray><how> <id>"
+
+shopping-list:
+  usage: "<gray>Use <white>/order list add [quantity] [price]</white> with the item in your hand, then <white>show</white>, <white>remove [nr]</white>, <white>clear</white> or <white>submit</white>."
+  added: "<green>Added to your shopping list (<count> of <max>)."
+  full: "<red>Your shopping list is full (<max> entries). Remove one or submit the list."
+  empty: "<gray>Your shopping list is empty."
+  header: "<gradient:#4ea8de:#7b6cf6>Shopping list, <count> entries</gradient>"
+  line: "<gray><nr>) <white><quantity>x <item></white> at <white><unit></white>, total <white><total>"
+  total: "<gray>All together <white><total></white>, fees <white><fee></white>."
+  removed: "<green>Removed entry <nr>."
+  bad-number: "<red>'<input>' is not an entry of your list."
+  cleared: "<green>Shopping list cleared."
+  confirm-title: "<dark_gray>Create all orders"
+  done: "<green>All <created> orders were created. Reserved in total <total>."
+  partial: "<yellow>Created <created> of <count> orders (reserved <total>), stopped at <reason>. The rest was not charged and stays on your list."

@@ -78,7 +78,8 @@ public final class InsightMenus {
           InsightsRepository.PlayerStats st = stats.get();
           long total = st.ordersCreated();
           int rate = total == 0 ? 0 : (int) Math.min(100, 100L * st.ordersCompleted() / total);
-          ControlledMenu menu = new ControlledMenu(s.messages().get("menu.statistics-title"), 4);
+          ControlledMenu menu =
+              new ControlledMenu(s.messages(player).get("menu.statistics-title"), 4);
           put(menu, 10, Material.WRITABLE_BOOK, "created", Long.toString(st.ordersCreated()));
           put(menu, 11, Material.EMERALD, "completed", st.ordersCompleted() + " (" + rate + " %)");
           put(menu, 13, Material.CHEST, "delivered", Long.toString(st.itemsDelivered()));
@@ -116,7 +117,7 @@ public final class InsightMenus {
           }
           PagedMenu<JournalEntry> menu =
               new PagedMenu<>(
-                  s.messages().get("menu.history-title"),
+                  s.messages(player).get("menu.history-title"),
                   6,
                   CONTENT,
                   45,
@@ -127,13 +128,13 @@ public final class InsightMenus {
                       Button.decoration(
                           icon(
                               Material.PAPER,
-                              s.messages()
+                              s.messages(player)
                                   .get(
                                       "insight.history.title",
                                       Messages.number(
                                           "order", e.orderId() == null ? 0 : e.orderId())),
                               List.of(
-                                  s.messages()
+                                  s.messages(player)
                                       .get(
                                           "history.line",
                                           Messages.number(
@@ -164,7 +165,7 @@ public final class InsightMenus {
           }
           PagedMenu<InsightsRepository.Favorite> menu =
               new PagedMenu<>(
-                  s.messages().get("menu.favorites-title"),
+                  s.messages(player).get("menu.favorites-title"),
                   6,
                   CONTENT,
                   45,
@@ -177,7 +178,7 @@ public final class InsightMenus {
                               materialOf(f.itemKey()),
                               Component.text(f.itemKey()),
                               List.of(
-                                  s.messages()
+                                  s.messages(player)
                                       .get(
                                           "favorites.line",
                                           Messages.text("item", f.itemKey()),
@@ -186,7 +187,7 @@ public final class InsightMenus {
                                               f.minPriceAlert() == null
                                                   ? "-"
                                                   : Money.format(f.minPriceAlert()))),
-                                  s.messages().get("insight.favorites.hint"))),
+                                  s.messages(player).get("insight.favorites.hint"))),
                           ctx -> onFavoriteClick(ctx.player(), ctx.clickType(), f)));
           menu.setItems(list);
           s.menus().open(player, menu);
@@ -251,7 +252,7 @@ public final class InsightMenus {
     if (demand.isPresent()) {
       var d = demand.get();
       lore.add(
-          s.messages()
+          s.messages(player)
               .get(
                   "analytics.demand",
                   Messages.number("orders", d.orders()),
@@ -261,7 +262,7 @@ public final class InsightMenus {
                   Messages.text("median", Money.format(d.medianUnitPrice())),
                   Messages.text("avg", Money.format(d.averageUnitPrice()))));
     } else {
-      lore.add(s.messages().get("analytics.no-demand"));
+      lore.add(s.messages(player).get("analytics.no-demand"));
     }
     long low = Long.MAX_VALUE;
     long high = 0;
@@ -273,7 +274,7 @@ public final class InsightMenus {
     }
     if (high > 0) {
       lore.add(
-          s.messages()
+          s.messages(player)
               .get(
                   "analytics.trend",
                   Messages.number("days", trend.length),
@@ -283,12 +284,12 @@ public final class InsightMenus {
     }
     for (InsightsService.MarketView v : views) {
       if (v.trades().isEmpty()) {
-        lore.add(s.messages().get("analytics.no-trades", Messages.number("days", v.days())));
+        lore.add(s.messages(player).get("analytics.no-trades", Messages.number("days", v.days())));
         continue;
       }
       var t = v.trades().get();
       lore.add(
-          s.messages()
+          s.messages(player)
               .get(
                   "analytics.trades",
                   Messages.number("days", v.days()),
@@ -302,7 +303,7 @@ public final class InsightMenus {
     if (week.recommendation().isPresent()) {
       var r = week.recommendation().get();
       lore.add(
-          s.messages()
+          s.messages(player)
               .get(
                   "market.recommendation",
                   Messages.text("item", itemKey),
@@ -311,9 +312,9 @@ public final class InsightMenus {
                   Messages.number("trades", r.trades()),
                   Messages.number("days", week.days())));
     } else {
-      lore.add(s.messages().get("market.no-data"));
+      lore.add(s.messages(player).get("market.no-data"));
     }
-    ControlledMenu menu = new ControlledMenu(s.messages().get("menu.analytics-title"), 3);
+    ControlledMenu menu = new ControlledMenu(s.messages(player).get("menu.analytics-title"), 3);
     menu.put(
         13,
         Button.decoration(

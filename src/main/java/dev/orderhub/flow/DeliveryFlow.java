@@ -108,12 +108,12 @@ public final class DeliveryFlow {
     DeliveryMenu[] holder = new DeliveryMenu[1];
     DeliveryMenu menu =
         new DeliveryMenu(
-            s.messages().get("menu.delivery-title", Messages.number("id", order.id())),
+            s.messages(player).get("menu.delivery-title", Messages.number("id", order.id())),
             inputSlots,
             stack -> s.matcher().matches(stack, tpl, tolerance),
             () -> info(order, wanted, holder[0], tpl, tolerance),
-            named(Material.LIME_STAINED_GLASS_PANE, s.messages().get("menu.deliver")),
-            named(Material.RED_STAINED_GLASS_PANE, s.messages().get("menu.cancel")),
+            named(Material.LIME_STAINED_GLASS_PANE, s.messages(player).get("menu.deliver")),
+            named(Material.RED_STAINED_GLASS_PANE, s.messages(player).get("menu.cancel")),
             m -> confirm(player, m, order),
             p -> p.closeInventory());
     holder[0] = menu;

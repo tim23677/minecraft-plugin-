@@ -358,3 +358,18 @@ review-menu:
   prompt-reason: "<gray>Nedeni sohbete yaz veya iptal etmek için <white><cancel></white> yaz."
   cancelled: "<gray>İnceleme iptal edildi."
   confirm-title: "<dark_gray><how> <id>"
+
+shopping-list:
+  usage: "<gray>Elindeki eşyayla <white>/order list add [miktar] [fiyat]</white> kullan, sonra <white>show</white>, <white>remove [no]</white>, <white>clear</white> veya <white>submit</white>."
+  added: "<green>Alışveriş listesine eklendi (<count> / <max>)."
+  full: "<red>Alışveriş listen dolu (<max> kayıt). Birini kaldır veya listeyi gönder."
+  empty: "<gray>Alışveriş listen boş."
+  header: "<gradient:#4ea8de:#7b6cf6>Alışveriş listesi, <count> kayıt</gradient>"
+  line: "<gray><nr>) <white><quantity>x <item></white> birim <white><unit></white>, toplam <white><total>"
+  total: "<gray>Hepsi birlikte <white><total></white>, ücretler <white><fee></white>."
+  removed: "<green><nr>. kayıt kaldırıldı."
+  bad-number: "<red>'<input>' listendeki bir kayıt değil."
+  cleared: "<green>Alışveriş listesi temizlendi."
+  confirm-title: "<dark_gray>Tüm siparişleri oluştur"
+  done: "<green><created> siparişin hepsi oluşturuldu. Toplam ayrılan <total>."
+  partial: "<yellow><count> siparişten <created> tanesi oluşturuldu (ayrılan <total>), <reason> noktasında durdu. Kalanından ücret alınmadı ve listende duruyor."

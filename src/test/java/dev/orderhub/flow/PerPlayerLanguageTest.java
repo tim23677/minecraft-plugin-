@@ -56,4 +56,23 @@ class PerPlayerLanguageTest extends FlowTestBase {
     assertThat(Messages.languageFor(Locale.forLanguageTag("en-GB"))).isEqualTo("en");
     assertThat(Messages.languageFor(Locale.forLanguageTag("ja-JP"))).isNull();
   }
+
+  @Test
+  void menuTitlesAndButtonsFollowTheClientLanguageToo() {
+    services.messages().perPlayer(true, dir, getClass().getClassLoader());
+    supplier.setLocale(Locale.GERMAN);
+    supplier
+        .getInventory()
+        .setItemInMainHand(new org.bukkit.inventory.ItemStack(org.bukkit.Material.DIAMOND));
+    ChatInput chat = new ChatInput(scheduler, () -> "cancel", nanos::incrementAndGet);
+
+    new CreateMenu(services, chat, new CreateFlow(services, chat)).open(supplier);
+
+    String title =
+        PlainTextComponentSerializer.plainText().serialize(supplier.getOpenInventory().title());
+    assertThat(title).isEqualTo("Neuer Auftrag");
+    var create = top().getItem(CreateMenu.CREATE).getItemMeta().displayName();
+    assertThat(PlainTextComponentSerializer.plainText().serialize(create))
+        .isEqualTo("Auftrag erstellen");
+  }
 }

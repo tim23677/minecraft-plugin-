@@ -358,3 +358,18 @@ review-menu:
   prompt-reason: "<gray>Wpisz powód na czacie lub <white><cancel></white>, aby przerwać."
   cancelled: "<gray>Weryfikacja anulowana."
   confirm-title: "<dark_gray><how> <id>"
+
+shopping-list:
+  usage: "<gray>Użyj <white>/order list add [ilość] [cena]</white> z przedmiotem w ręku, potem <white>show</white>, <white>remove [nr]</white>, <white>clear</white> lub <white>submit</white>."
+  added: "<green>Dodano do listy zakupów (<count> z <max>)."
+  full: "<red>Twoja lista zakupów jest pełna (<max> pozycji). Usuń pozycję lub wyślij listę."
+  empty: "<gray>Twoja lista zakupów jest pusta."
+  header: "<gradient:#4ea8de:#7b6cf6>Lista zakupów, pozycji: <count></gradient>"
+  line: "<gray><nr>) <white><quantity>x <item></white> po <white><unit></white>, razem <white><total>"
+  total: "<gray>Łącznie <white><total></white>, opłaty <white><fee></white>."
+  removed: "<green>Usunięto pozycję <nr>."
+  bad-number: "<red>'<input>' nie jest pozycją na Twojej liście."
+  cleared: "<green>Lista zakupów wyczyszczona."
+  confirm-title: "<dark_gray>Utwórz wszystkie zamówienia"
+  done: "<green>Utworzono wszystkie zamówienia: <created>. Zarezerwowano łącznie <total>."
+  partial: "<yellow>Utworzono <created> z <count> zamówień (zarezerwowano <total>), zatrzymano przy <reason>. Reszta nie została pobrana i zostaje na liście."

@@ -358,3 +358,18 @@ review-menu:
   prompt-reason: "<gray>Введите причину в чате или <white><cancel></white>, чтобы отменить."
   cancelled: "<gray>Проверка отменена."
   confirm-title: "<dark_gray><how> <id>"
+
+shopping-list:
+  usage: "<gray>Используйте <white>/order list add [количество] [цена]</white> с предметом в руке, затем <white>show</white>, <white>remove [№]</white>, <white>clear</white> или <white>submit</white>."
+  added: "<green>Добавлено в список покупок (<count> из <max>)."
+  full: "<red>Ваш список покупок заполнен (<max> записей). Удалите запись или отправьте список."
+  empty: "<gray>Ваш список покупок пуст."
+  header: "<gradient:#4ea8de:#7b6cf6>Список покупок, записей: <count></gradient>"
+  line: "<gray><nr>) <white><quantity>x <item></white> по <white><unit></white>, всего <white><total>"
+  total: "<gray>Итого <white><total></white>, комиссии <white><fee></white>."
+  removed: "<green>Запись <nr> удалена."
+  bad-number: "<red>'<input>' не является записью вашего списка."
+  cleared: "<green>Список покупок очищен."
+  confirm-title: "<dark_gray>Создать все заказы"
+  done: "<green>Все заказы (<created>) созданы. Всего зарезервировано <total>."
+  partial: "<yellow>Создано <created> из <count> заказов (зарезервировано <total>), остановка на <reason>. Остальное не списано и остаётся в списке."

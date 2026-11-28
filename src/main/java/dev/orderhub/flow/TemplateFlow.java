@@ -135,8 +135,8 @@ public final class TemplateFlow {
         saved ->
             player.sendMessage(
                 saved
-                    ? s.messages().prefixed("template.saved", Messages.text("name", name))
-                    : s.messages()
+                    ? s.messages(player).prefixed("template.saved", Messages.text("name", name))
+                    : s.messages(player)
                         .prefixed("template.limit", Messages.number("max", MAX_PER_PLAYER))),
         orphan -> {},
         () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
@@ -189,8 +189,9 @@ public final class TemplateFlow {
         removed ->
             player.sendMessage(
                 removed
-                    ? s.messages().prefixed("template.deleted", Messages.text("name", name))
-                    : s.messages().prefixed("template.not-found", Messages.text("name", name))),
+                    ? s.messages(player).prefixed("template.deleted", Messages.text("name", name))
+                    : s.messages(player)
+                        .prefixed("template.not-found", Messages.text("name", name))),
         orphan -> {},
         () -> player.sendMessage(s.messages(player).prefixed("general.database-error")));
   }
@@ -292,15 +293,16 @@ public final class TemplateFlow {
             player.sendMessage(
                 switch (result) {
                   case "missing" ->
-                      s.messages().prefixed("template.not-found", Messages.text("name", name));
+                      s.messages(player)
+                          .prefixed("template.not-found", Messages.text("name", name));
                   case "limit" ->
-                      s.messages()
+                      s.messages(player)
                           .prefixed(
                               "template.share-limit",
                               Messages.number("max", MAX_SHARES_PER_PLAYER));
-                  case "busy" -> s.messages().prefixed("general.busy");
+                  case "busy" -> s.messages(player).prefixed("general.busy");
                   default ->
-                      s.messages()
+                      s.messages(player)
                           .prefixed(
                               "template.shared",
                               Messages.text("name", name),
@@ -401,13 +403,16 @@ public final class TemplateFlow {
           }
           var menu =
               new dev.orderhub.gui.PagedMenu<OrderTemplate>(
-                  s.messages().get("menu.templates-title"),
+                  s.messages(player).get("menu.templates-title"),
                   6,
                   MENU_SLOTS,
                   45,
                   53,
-                  named(org.bukkit.Material.ARROW, s.messages().get("menu.previous"), List.of()),
-                  named(org.bukkit.Material.ARROW, s.messages().get("menu.next"), List.of()),
+                  named(
+                      org.bukkit.Material.ARROW,
+                      s.messages(player).get("menu.previous"),
+                      List.of()),
+                  named(org.bukkit.Material.ARROW, s.messages(player).get("menu.next"), List.of()),
                   t -> button(t));
           menu.setItems(all);
           s.menus().open(player, menu);

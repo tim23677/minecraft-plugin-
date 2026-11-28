@@ -26,6 +26,7 @@ public final class OrderCommand implements CommandHandler {
           "help",
           "create",
           "new",
+          "list",
           "mine",
           "market",
           "sell",
@@ -65,6 +66,7 @@ public final class OrderCommand implements CommandHandler {
   private final Services s;
   private final CreateFlow create;
   private volatile dev.orderhub.flow.CreateMenu createMenu;
+  private volatile dev.orderhub.flow.ShoppingList shoppingList;
   private final DeliveryFlow delivery;
   private final Menus menus;
   private final ParcelFlow claims;
@@ -114,6 +116,11 @@ public final class OrderCommand implements CommandHandler {
   /** Verdrahtet {@code /order new}, das Erstellmenue. */
   public void createMenu(dev.orderhub.flow.CreateMenu menu) {
     this.createMenu = menu;
+  }
+
+  /** Verdrahtet {@code /order list}, die Einkaufsliste. */
+  public void shoppingList(dev.orderhub.flow.ShoppingList list) {
+    this.shoppingList = list;
   }
 
   /** Verdrahtet {@code /order sell}. */
@@ -191,6 +198,16 @@ public final class OrderCommand implements CommandHandler {
           }
         } else {
           player.sendMessage(s.messages(player).prefixed("general.usage-create"));
+        }
+      }
+      case "list" -> {
+        if (need(player, "orderhub.create")) {
+          dev.orderhub.flow.ShoppingList list = shoppingList;
+          if (list == null) {
+            player.sendMessage(s.messages(player).prefixed("general.not-available"));
+          } else {
+            list.handle(player, args);
+          }
         }
       }
       case "new" -> {
@@ -378,7 +395,7 @@ public final class OrderCommand implements CommandHandler {
     handlers.put(MainMenu.Target.MINE, menus::openMine);
     handlers.put(MainMenu.Target.CREATE, this::openCreateMenu);
     handlers.put(MainMenu.Target.CLAIMS, menus::openClaims);
-    s.menus().open(player, new MainMenu(s.messages()::get, handlers));
+    s.menus().open(player, new MainMenu(s.messages(player)::get, handlers));
   }
 
   private boolean need(Player player, String permission) {

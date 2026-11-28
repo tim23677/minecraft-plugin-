@@ -83,7 +83,7 @@ public final class CreateMenu {
   }
 
   private void show(Player player, Draft d) {
-    ControlledMenu menu = new ControlledMenu(s.messages().get("create-menu.title"), 4);
+    ControlledMenu menu = new ControlledMenu(s.messages(player).get("create-menu.title"), 4);
     ItemStack hand = player.getInventory().getItemInMainHand().clone();
     hand.setAmount(1);
     menu.put(ITEM, Button.decoration(hand));
@@ -93,8 +93,10 @@ public final class CreateMenu {
             () ->
                 icon(
                     Material.CHEST,
-                    s.messages().get("create-menu.quantity"),
-                    List.of(value(shown(d.quantity)), s.messages().get("create-menu.click-edit"))),
+                    s.messages(player).get("create-menu.quantity"),
+                    List.of(
+                        value(shown(d.quantity)),
+                        s.messages(player).get("create-menu.click-edit"))),
             ctx -> ask(ctx.player(), d, "create-menu.prompt-quantity", text -> d.quantity = text)));
     menu.put(
         PRICE,
@@ -102,8 +104,9 @@ public final class CreateMenu {
             () ->
                 icon(
                     Material.GOLD_INGOT,
-                    s.messages().get("create-menu.price"),
-                    List.of(value(shown(d.price)), s.messages().get("create-menu.click-edit"))),
+                    s.messages(player).get("create-menu.price"),
+                    List.of(
+                        value(shown(d.price)), s.messages(player).get("create-menu.click-edit"))),
             ctx -> ask(ctx.player(), d, "create-menu.prompt-price", text -> d.price = text)));
     menu.put(
         DURABILITY,
@@ -111,9 +114,10 @@ public final class CreateMenu {
             () ->
                 icon(
                     Material.ANVIL,
-                    s.messages().get("create-menu.durability"),
+                    s.messages(player).get("create-menu.durability"),
                     List.of(
-                        value(d.durability + " %"), s.messages().get("create-menu.click-cycle"))),
+                        value(d.durability + " %"),
+                        s.messages(player).get("create-menu.click-cycle"))),
             ctx -> {
               d.durability = nextDurability(d.durability);
               menu.refresh();
@@ -124,9 +128,10 @@ public final class CreateMenu {
             () ->
                 icon(
                     Material.ENCHANTED_BOOK,
-                    s.messages().get("create-menu.enchants"),
+                    s.messages(player).get("create-menu.enchants"),
                     List.of(
-                        value(onOff(d.enchants)), s.messages().get("create-menu.click-toggle"))),
+                        value(onOff(d.enchants)),
+                        s.messages(player).get("create-menu.click-toggle"))),
             ctx -> {
               d.enchants = !d.enchants;
               menu.refresh();
@@ -137,9 +142,10 @@ public final class CreateMenu {
             () ->
                 icon(
                     Material.HOPPER,
-                    s.messages().get("create-menu.autoclaim"),
+                    s.messages(player).get("create-menu.autoclaim"),
                     List.of(
-                        value(onOff(d.autoClaim)), s.messages().get("create-menu.click-toggle"))),
+                        value(onOff(d.autoClaim)),
+                        s.messages(player).get("create-menu.click-toggle"))),
             ctx -> {
               d.autoClaim = !d.autoClaim;
               menu.refresh();
@@ -150,21 +156,22 @@ public final class CreateMenu {
             () ->
                 icon(
                     Material.OAK_SIGN,
-                    s.messages().get("create-menu.note"),
-                    List.of(value(shown(d.note)), s.messages().get("create-menu.click-edit"))),
+                    s.messages(player).get("create-menu.note"),
+                    List.of(
+                        value(shown(d.note)), s.messages(player).get("create-menu.click-edit"))),
             ctx -> ask(ctx.player(), d, "create-menu.prompt-note", text -> d.note = text)));
     menu.put(
         CREATE,
         Button.of(
             icon(
                 Material.EMERALD,
-                s.messages().get("create-menu.create"),
-                List.of(s.messages().get("create-menu.create-hint"))),
+                s.messages(player).get("create-menu.create"),
+                List.of(s.messages(player).get("create-menu.create-hint"))),
             ctx -> submit(ctx.player(), d)));
     menu.put(
         CLOSE,
         Button.of(
-            icon(Material.BARRIER, s.messages().get("create-menu.close"), List.of()),
+            icon(Material.BARRIER, s.messages(player).get("create-menu.close"), List.of()),
             ctx -> ctx.player().closeInventory()));
     s.menus().open(player, menu);
   }
