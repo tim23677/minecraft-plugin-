@@ -12,5 +12,9 @@ public enum TxType {
   /** Gebuehr fuer eine automatische Verlaengerung, abgebucht vom Besitzer. */
   RENEW_FEE,
   /** Verkaufssteuer, die auf das Steuerkonto gezahlt wird. */
-  TAX_PAYOUT
+  TAX_PAYOUT,
+  /** Items werden als Verkaufsangebot eingestellt. */
+  OFFER_CREATE,
+  /** Kauf aus einem Verkaufsangebot: Abbuchung beim Kaeufer, Auszahlung an den Verkaeufer. */
+  OFFER_BUY
 }

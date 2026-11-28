@@ -227,6 +227,15 @@ public final class AdminService {
                   done = TxState.PAYOUT_COMPLETED;
                   kind = PayoutRepository.Kind.PAYOUT;
                 }
+                case OFFER_BUY -> {
+                  // Nur aus dem Auszahlungsschritt: ohne Auszahlungszeile ist der Ausgang der
+                  // Abbuchung unklar und nicht mit "gezahlt" aufzuloesen.
+                  if (uow.payouts().findByTx(e.id(), PayoutRepository.Kind.PAYOUT).isEmpty()) {
+                    return new ResolveResult(ResolveStatus.UNSUPPORTED, null);
+                  }
+                  done = TxState.PAYOUT_COMPLETED;
+                  kind = PayoutRepository.Kind.PAYOUT;
+                }
                 case CANCEL_REFUND, EXPIRE_REFUND -> {
                   done = TxState.REFUND_COMPLETED;
                   kind = PayoutRepository.Kind.REFUND;

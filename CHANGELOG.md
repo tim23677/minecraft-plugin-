@@ -4,6 +4,8 @@
 
 Added
 
+- Sell offers: `/order offer <quantity> <price>` puts items on sale (items go into a menu like a delivery), `/order offers [text]` lists them cheapest first, `/order buy <id> [quantity]` buys after a confirmation, `/order offer mine` and `/order offer cancel <id>` end your own offers, `/orderadmin cancel-offer <id> confirm <reason>`. Expired offers return the rest to the seller. Settings `offers.max-open-per-player` (default 5, 0 switches the feature off) and `offers.expiry-hours` (default 168). The sales tax applies to the seller's proceeds and can go to `fees.tax-account`
+- Database migration V7 (table `sell_offers`)
 - Shopping list `/order list add <quantity> <price> [options]|show|remove <nr>|clear|submit`: collect up to 10 items, one confirmation with total and fees, then one order per entry (each with its own journal entry). If the money runs out, the orders already created stay, the rest is not charged and stays on the list
 - `language-per-player` (default off): chat messages and menu titles follow the language of the player's game client
 - Create menu `/order new` (also reachable from the main menu): quantity, price, minimum durability, enchantment tolerance, auto-claim and note in one menu, "Create" leads to the usual confirmation with total and fee

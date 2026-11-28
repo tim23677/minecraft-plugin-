@@ -243,14 +243,26 @@ public final class DeliveryEngine {
    */
   private static void queueTax(
       UnitOfWork uow, JournalEntry delivery, Order order, long tax, UUID account, long now) {
+    queueTax(uow, delivery, order.item(), order.id(), tax, account, now);
+  }
+
+  /** Wie oben, fuer Verkaeufe ohne Auftrag ({@code orderId} darf {@code null} sein). */
+  static void queueTax(
+      UnitOfWork uow,
+      JournalEntry delivery,
+      ItemSnapshot item,
+      Long orderId,
+      long tax,
+      UUID account,
+      long now) {
     JournalEntry created =
         JournalEntry.created(
             "tax:" + delivery.id(),
-            order.id(),
+            orderId,
             account,
             delivery.serverId(),
             TxType.TAX_PAYOUT,
-            order.item(),
+            item,
             delivery.quantity(),
             tax,
             now);

@@ -126,6 +126,7 @@ abstract class StorageContractTest {
             "order_notes",
             "order_suppliers",
             "template_shares",
+            "sell_offers",
             "cache_outbox",
             "server_registry",
             "schema_version",
@@ -144,7 +145,7 @@ abstract class StorageContractTest {
         Statement st = c.createStatement();
         var rs = st.executeQuery("SELECT COUNT(*), MIN(LENGTH(checksum)) FROM schema_version")) {
       assertThat(rs.next()).isTrue();
-      assertThat(rs.getInt(1)).isEqualTo(8);
+      assertThat(rs.getInt(1)).isEqualTo(9);
       assertThat(rs.getInt(2)).isEqualTo(64);
     }
   }
@@ -313,7 +314,7 @@ abstract class StorageContractTest {
       for (Future<Integer> f : results) {
         total += f.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
       }
-      assertThat(total).isEqualTo(8);
+      assertThat(total).isEqualTo(9);
     } finally {
       pool.shutdownNow();
     }
@@ -2726,5 +2727,101 @@ abstract class StorageContractTest {
         .hasSize(4);
     assertThat(tx(a, (UnitOfWork u) -> u.insights().pendingNotesForPlayers(List.of(), 10)))
         .isEmpty();
+  }
+
+  @Test
+  void sellOffersAreStoredSearchedAndUpdatedWithAVersionCheck() {
+    java.util.UUID seller = java.util.UUID.randomUUID();
+    var item = new dev.orderhub.domain.ItemSnapshot("minecraft:diamond", 1, new byte[] {1, 2});
+    var other = new dev.orderhub.domain.ItemSnapshot("minecraft:iron_ingot", 1, new byte[] {3});
+    var created =
+        storage()
+            .transact(uow -> {
+              var cheap = uow.offers().insert(draft(seller, item, 200, 5, uow.now()));
+              uow.offers().insert(draft(seller, other, 100, 3, uow.now()));
+              uow.offers().insert(draft(seller, item, 100, 2, uow.now()));
+              return cheap;
+            })
+            .join();
+
+    var found = readTx(uow -> uow.offers().find(created.id()).orElseThrow());
+    assertThat(found.unitPrice()).isEqualTo(200);
+    assertThat(found.item().data()).containsExactly(1, 2);
+    assertThat(found.status()).isEqualTo(dev.orderhub.domain.SellOffer.Status.ACTIVE);
+
+    var all = readTx(uow -> uow.offers().search(null, 0, 10));
+    assertThat(all).extracting(o -> o.unitPrice()).containsExactly(100L, 100L, 200L);
+    var diamonds = readTx(uow -> uow.offers().search("DIAM", 0, 10));
+    assertThat(diamonds).hasSize(2).allMatch(o -> o.item().itemKey().equals("minecraft:diamond"));
+    assertThat(
+            this.<java.util.List<dev.orderhub.domain.SellOffer>>readTx(
+                uow -> uow.offers().search("100%", 0, 10)))
+        .isEmpty();
+    assertThat(
+            this.<java.util.List<dev.orderhub.domain.SellOffer>>readTx(
+                uow -> uow.offers().search(null, 1, 1)))
+        .hasSize(1);
+    assertThat(this.<Integer>readTx(uow -> uow.offers().countOpenBySeller(seller))).isEqualTo(3);
+    assertThat(
+            this.<java.util.List<dev.orderhub.domain.SellOffer>>readTx(
+                uow -> uow.offers().listBySeller(seller, 10)))
+        .hasSize(3);
+
+    var sold = found.afterSale(5, 2_000);
+    assertThat(this.<Boolean>readTx(uow -> uow.offers().update(sold))).isTrue();
+    assertThat(this.<Boolean>readTx(uow -> uow.offers().update(sold))).isFalse(); // alte Version
+    var after = readTx(uow -> uow.offers().find(created.id()).orElseThrow());
+    assertThat(after.status()).isEqualTo(dev.orderhub.domain.SellOffer.Status.SOLD);
+    assertThat(after.quantityLeft()).isZero();
+    assertThat(
+            this.<java.util.List<dev.orderhub.domain.SellOffer>>readTx(
+                uow -> uow.offers().search(null, 0, 10)))
+        .hasSize(2);
+    assertThat(this.<Integer>readTx(uow -> uow.offers().countOpenBySeller(seller))).isEqualTo(2);
+  }
+
+  @Test
+  void expiredSellOffersAreFoundByTheirExpiryTime() {
+    java.util.UUID seller = java.util.UUID.randomUUID();
+    var item = new dev.orderhub.domain.ItemSnapshot("minecraft:diamond", 1, new byte[] {1});
+    storage()
+        .transact(uow -> {
+          uow.offers().insert(draft(seller, item, 100, 1, uow.now()));
+          return null;
+        })
+        .join();
+
+    long expiry = readTx(uow -> uow.offers().search(null, 0, 1).get(0).expiresAt());
+
+    assertThat(
+            this.<java.util.List<dev.orderhub.domain.SellOffer>>readTx(
+                uow -> uow.offers().findExpired(expiry - 1, 10)))
+        .isEmpty();
+    assertThat(
+            this.<java.util.List<dev.orderhub.domain.SellOffer>>readTx(
+                uow -> uow.offers().findExpired(expiry, 10)))
+        .hasSize(1);
+  }
+
+  private <T> T readTx(java.util.function.Function<UnitOfWork, T> work) {
+    return storage().transact(work).join();
+  }
+
+  private static dev.orderhub.domain.SellOffer draft(
+      java.util.UUID seller, dev.orderhub.domain.ItemSnapshot item, long price, int qty, long now) {
+    return new dev.orderhub.domain.SellOffer(
+        0,
+        seller,
+        "test",
+        item,
+        price,
+        qty,
+        qty,
+        dev.orderhub.domain.SellOffer.Status.ACTIVE,
+        now,
+        now + 1_000_000,
+        now,
+        0,
+        "ores");
   }
 }

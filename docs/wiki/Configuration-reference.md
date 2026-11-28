@@ -28,6 +28,8 @@ This page lists every option of `config.yml` with its default, its allowed value
 | `orders.query-interval-ms` | `250` | 0 to 10000 | no, /orderadmin reload | Minimum milliseconds between two lookups of one player (market, sell, info, stats, history, analytics, favorites, mine, claims, returns). Protects the database from command spam (0 = off). |
 | `fees.create-fee-bp` | `100` | 0 to 10000 | no, /orderadmin reload | Fees in basis points (100 = 1 %). The permission orderhub.bypass.fee removes the creation fee. |
 | `fees.sales-tax-bp` | `200` | 0 to 10000 | no, /orderadmin reload |  |
+| `offers.max-open-per-player` | `5` | 0 to 1000 | no, /orderadmin reload | Open sell offers per player. 0 switches sell offers off |
+| `offers.expiry-hours` | `168` | 1 to 8760 | no, /orderadmin reload | How long an offer stays open |
 | `fees.tax-account` | empty | UUID | no, /orderadmin reload | Account that receives the sales tax. Empty: the tax is not paid to anyone. An invalid value is reported and ignored |
 | `fees.renewal-fee-bp` | `0` | 0 to 10000 | no, /orderadmin reload | Fee on the remaining escrow at each automatic renewal. If the owner cannot pay, the order expires with a refund |
 | `items.allow-custom-name` | `false` | true or false | yes | Rejected by default. Set to true to admit such items in orders. Admitting an item does not make deliveries inexact: the delivered item must still equal the ordered one in every component. |

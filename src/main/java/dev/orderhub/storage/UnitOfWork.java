@@ -31,6 +31,11 @@ public interface UnitOfWork {
     throw new UnsupportedOperationException("templates not available");
   }
 
+  /** Verkaufsangebote. */
+  default SellOfferRepository offers() {
+    throw new UnsupportedOperationException("offers not available");
+  }
+
   default OutboxRepository outbox() {
     throw new UnsupportedOperationException("outbox not available");
   }

@@ -53,6 +53,7 @@ public final class Harness {
   public final dev.orderhub.config.Rates.Charges charges;
   public OrderService orders;
   public DeliveryEngine delivery;
+  public dev.orderhub.tx.OfferEngine offers;
   public PayoutWorker worker;
   public ClaimEngine claims;
   public ReturnEngine returns;
@@ -80,6 +81,9 @@ public final class Harness {
         new OrderService(
             storage, economy, () -> new dev.orderhub.config.Rates(limits, fees, expiry, charges));
     delivery = new DeliveryEngine(storage, () -> fees, () -> 0, () -> charges.taxAccount());
+    offers =
+        new dev.orderhub.tx.OfferEngine(
+            storage, economy, () -> new dev.orderhub.config.Rates(limits, fees, expiry, charges));
     worker =
         new PayoutWorker(storage, economy, clock, 3, Duration.ofSeconds(1), Duration.ofSeconds(8));
     claims = new ClaimEngine(storage, audit);

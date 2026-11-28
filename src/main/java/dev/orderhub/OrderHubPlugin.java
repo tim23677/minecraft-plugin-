@@ -401,6 +401,11 @@ public class OrderHubPlugin extends JavaPlugin {
             services, create, deliveryFlow, menuViews, claimFlow, returnFlow, insightsFlow);
     orderCommand.sell(new dev.orderhub.flow.SellFlow(services, deliveryFlow));
     orderCommand.createMenu(new dev.orderhub.flow.CreateMenu(services, chat, create));
+    dev.orderhub.tx.OfferEngine offerEngine =
+        new dev.orderhub.tx.OfferEngine(storage, economy, rateSource);
+    dev.orderhub.flow.OfferFlow offerFlow =
+        new dev.orderhub.flow.OfferFlow(services, offerEngine, deliveryFlow, inputSlots);
+    orderCommand.offers(offerFlow);
     dev.orderhub.flow.ShoppingList shoppingList =
         new dev.orderhub.flow.ShoppingList(services, create);
     orderCommand.shoppingList(shoppingList);
@@ -413,6 +418,7 @@ public class OrderHubPlugin extends JavaPlugin {
     OrderAdminCommand adminCommand =
         new OrderAdminCommand(services, admin, this::reloadConfig0, getDataFolder().toPath());
     adminCommand.reviewMenu(new dev.orderhub.flow.ReviewMenu(services, chat, admin));
+    adminCommand.offerEngine(offerEngine);
     commands.setAdmin(adminCommand);
 
     getServer()
@@ -451,6 +457,16 @@ public class OrderHubPlugin extends JavaPlugin {
                                 guarded("expiry note", () -> insights.noteExpired(id));
                               })),
               15_000,
+              60_000);
+          scheduler.runAsyncRepeating(
+              () ->
+                  guarded(
+                      "offer expiry",
+                      () ->
+                          offerEngine.expireDue(
+                              100,
+                              id -> guarded("offer expiry note", () -> offerFlow.noteExpired(id)))),
+              20_000,
               60_000);
           scheduler.runAsyncRepeating(
               () -> guarded("recovery sweep", recovery::sweep), 300_000, 300_000);

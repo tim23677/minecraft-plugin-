@@ -75,6 +75,8 @@ public record Settings(
     int renewalFeeBp,
     String taxAccount,
     boolean languagePerPlayer,
+    int offersMaxOpen,
+    int offersExpiryHours,
     List<String> warnings) {
 
   public Settings {
@@ -180,6 +182,8 @@ public record Settings(
         range(cfg, "fees.renewal-fee-bp", 0, 0, 10_000, warnings),
         uuidOrEmpty(str(cfg, "fees.tax-account", ""), "fees.tax-account", warnings),
         cfg.getBoolean("language-per-player", false),
+        range(cfg, "offers.max-open-per-player", 5, 0, 1000, warnings),
+        range(cfg, "offers.expiry-hours", 168, 1, 24 * 365, warnings),
         List.copyOf(warnings));
   }
 

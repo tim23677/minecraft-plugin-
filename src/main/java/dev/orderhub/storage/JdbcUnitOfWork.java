@@ -21,6 +21,7 @@ final class JdbcUnitOfWork implements UnitOfWork {
   private final JdbcInsightsRepository insights;
   private final JdbcOutboxRepository outbox;
   private final JdbcTemplateRepository templates;
+  private final JdbcSellOfferRepository offers;
 
   JdbcUnitOfWork(Connection connection, Dialect dialect, long now) {
     this.now = now;
@@ -36,6 +37,7 @@ final class JdbcUnitOfWork implements UnitOfWork {
     this.insights = new JdbcInsightsRepository(jdbc);
     this.outbox = new JdbcOutboxRepository(jdbc);
     this.templates = new JdbcTemplateRepository(jdbc);
+    this.offers = new JdbcSellOfferRepository(jdbc);
   }
 
   @Override
@@ -86,6 +88,11 @@ final class JdbcUnitOfWork implements UnitOfWork {
   @Override
   public OutboxRepository outbox() {
     return outbox;
+  }
+
+  @Override
+  public SellOfferRepository offers() {
+    return offers;
   }
 
   @Override

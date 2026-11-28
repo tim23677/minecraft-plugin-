@@ -89,6 +89,8 @@ public final class InMemoryStorage implements Storage {
     Map<Long, String> notes = new HashMap<>();
     Map<Long, java.util.Set<UUID>> suppliers = new HashMap<>();
     Map<String, dev.orderhub.domain.OrderTemplate> shares = new LinkedHashMap<>();
+    Map<Long, dev.orderhub.domain.SellOffer> offers = new LinkedHashMap<>();
+    long nextOfferId = 1;
 
     State copy() {
       State s = new State();
@@ -113,6 +115,8 @@ public final class InMemoryStorage implements Storage {
       s.notes = new HashMap<>(notes);
       s.suppliers = new HashMap<>(suppliers);
       s.shares = new LinkedHashMap<>(shares);
+      s.offers = new LinkedHashMap<>(offers);
+      s.nextOfferId = nextOfferId;
       return s;
     }
   }
@@ -387,6 +391,94 @@ public final class InMemoryStorage implements Storage {
     @Override
     public ParcelRepository claims() {
       return claims;
+    }
+
+    @Override
+    public dev.orderhub.storage.SellOfferRepository offers() {
+      return new dev.orderhub.storage.SellOfferRepository() {
+        @Override
+        public dev.orderhub.domain.SellOffer insert(dev.orderhub.domain.SellOffer d) {
+          long id = s.nextOfferId++;
+          var stored =
+              new dev.orderhub.domain.SellOffer(
+                  id,
+                  d.seller(),
+                  d.serverId(),
+                  d.item(),
+                  d.unitPrice(),
+                  d.quantityTotal(),
+                  d.quantityLeft(),
+                  dev.orderhub.domain.SellOffer.Status.ACTIVE,
+                  d.createdAt(),
+                  d.expiresAt(),
+                  d.createdAt(),
+                  0,
+                  d.category());
+          s.offers.put(id, stored);
+          return stored;
+        }
+
+        @Override
+        public java.util.Optional<dev.orderhub.domain.SellOffer> find(long id) {
+          return java.util.Optional.ofNullable(s.offers.get(id));
+        }
+
+        @Override
+        public java.util.Optional<dev.orderhub.domain.SellOffer> findForUpdate(long id) {
+          return find(id);
+        }
+
+        @Override
+        public boolean update(dev.orderhub.domain.SellOffer next) {
+          var prev = s.offers.get(next.id());
+          if (prev == null || prev.version() != next.version() - 1) {
+            return false;
+          }
+          s.offers.put(next.id(), next);
+          return true;
+        }
+
+        @Override
+        public List<dev.orderhub.domain.SellOffer> search(String text, int offset, int limit) {
+          String needle = text == null ? "" : text.toLowerCase(java.util.Locale.ROOT);
+          return s.offers.values().stream()
+              .filter(o -> o.status().isOpen() && o.quantityLeft() > 0)
+              .filter(o -> o.item().itemKey().toLowerCase(java.util.Locale.ROOT).contains(needle))
+              .sorted(
+                  java.util.Comparator.comparingLong(dev.orderhub.domain.SellOffer::unitPrice)
+                      .thenComparingLong(dev.orderhub.domain.SellOffer::id))
+              .skip(offset)
+              .limit(limit)
+              .toList();
+        }
+
+        @Override
+        public List<dev.orderhub.domain.SellOffer> listBySeller(UUID seller, int limit) {
+          return s.offers.values().stream()
+              .filter(o -> o.seller().equals(seller) && o.status().isOpen())
+              .sorted(
+                  java.util.Comparator.comparingLong(dev.orderhub.domain.SellOffer::id).reversed())
+              .limit(limit)
+              .toList();
+        }
+
+        @Override
+        public int countOpenBySeller(UUID seller) {
+          return (int)
+              s.offers.values().stream()
+                  .filter(o -> o.seller().equals(seller) && o.status().isOpen())
+                  .count();
+        }
+
+        @Override
+        public List<dev.orderhub.domain.SellOffer> findExpired(long now, int limit) {
+          return s.offers.values().stream()
+              .filter(o -> o.status().isOpen() && o.expiresAt() <= now)
+              .sorted(java.util.Comparator.comparingLong(dev.orderhub.domain.SellOffer::expiresAt))
+              .limit(limit)
+              .toList();
+        }
+      };
     }
 
     @Override

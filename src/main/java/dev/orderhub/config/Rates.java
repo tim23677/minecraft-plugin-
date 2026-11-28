@@ -9,7 +9,7 @@ import java.util.List;
  * wird der ganze Schnappschuss atomar ausgetauscht. Jede Operation liest ihn genau einmal, so dass
  * angezeigte und abgerechnete Werte aus demselben Stand stammen.
  */
-public record Rates(Limits limits, Fees fees, Expiry expiry, Charges charges) {
+public record Rates(Limits limits, Fees fees, Expiry expiry, Charges charges, Offers offers) {
 
   /**
    * Zusaetzliche Geldregeln: Konto, auf das die Verkaufssteuer gezahlt wird (null = die Steuer wird
@@ -26,8 +26,23 @@ public record Rates(Limits limits, Fees fees, Expiry expiry, Charges charges) {
     }
   }
 
+  /** Regeln fuer Verkaufsangebote: wie viele offen sein duerfen und wie lange sie laufen. */
+  public record Offers(int maxOpen, int expiryHours) {
+    public static final Offers DEFAULTS = new Offers(5, 168);
+
+    public Offers {
+      if (maxOpen < 0 || expiryHours < 1) {
+        throw new IllegalArgumentException("offers");
+      }
+    }
+  }
+
   public Rates(Limits limits, Fees fees, Expiry expiry) {
-    this(limits, fees, expiry, Charges.NONE);
+    this(limits, fees, expiry, Charges.NONE, Offers.DEFAULTS);
+  }
+
+  public Rates(Limits limits, Fees fees, Expiry expiry, Charges charges) {
+    this(limits, fees, expiry, charges, Offers.DEFAULTS);
   }
 
   /** Staffeln der Auftragslimits ({@code orderhub.limit.*}). */
@@ -58,6 +73,7 @@ public record Rates(Limits limits, Fees fees, Expiry expiry, Charges charges) {
         new Expiry(Duration.ofHours(st.expiryHours()), true),
         new Charges(
             st.taxAccount().isEmpty() ? null : java.util.UUID.fromString(st.taxAccount()),
-            st.renewalFeeBp()));
+            st.renewalFeeBp()),
+        new Offers(st.offersMaxOpen(), st.offersExpiryHours()));
   }
 }

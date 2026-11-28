@@ -41,7 +41,7 @@ class UpgradeFrom110Test {
     // 2. Migration: V5 (gemeinsam und SQLite) und V6 (gemeinsam) kommen dazu, V1 bis V4 bleiben
     // unveraendert.
     int applied = Migrations.apply(source, Dialect.SQLITE);
-    assertThat(applied).isEqualTo(3);
+    assertThat(applied).isEqualTo(4);
     assertThat(Migrations.apply(source, Dialect.SQLITE)).as("zweiter Lauf").isZero();
 
     try (JdbcStorage storage =

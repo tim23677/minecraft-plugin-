@@ -10,3 +10,4 @@ common/V5__order_options.sql
 sqlite/V5__search_keyset.sql
 mariadb/V5__search_keyset.sql
 common/V6__notes_suppliers_shares.sql
+common/V7__sell_offers.sql

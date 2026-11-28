@@ -39,11 +39,13 @@ class MigrationsTest {
     assertThat(Migrations.load(Dialect.SQLITE))
         .extracting(Migrations.Script::scope)
         .containsExactly(
-            "common", "sqlite", "common", "common", "sqlite", "common", "sqlite", "common");
+            "common", "sqlite", "common", "common", "sqlite", "common", "sqlite", "common",
+            "common");
     assertThat(Migrations.load(Dialect.MARIADB))
         .extracting(Migrations.Script::scope)
         .containsExactly(
-            "common", "mariadb", "common", "common", "mariadb", "common", "mariadb", "common");
+            "common", "mariadb", "common", "common", "mariadb", "common", "mariadb", "common",
+            "common");
   }
 
   @Test

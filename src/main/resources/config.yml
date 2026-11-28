@@ -99,6 +99,11 @@ events:
   #     sales-tax-bp: 100
   windows: {}
 
+offers:
+  # Sell offers: players put items on sale at a unit price, others buy them. 0 = no offers.
+  max-open-per-player: 5
+  expiry-hours: 168
+
 fees:
   # Fees in basis points (100 = 1 %). The permission orderhub.bypass.fee removes the creation fee.
   create-fee-bp: 100

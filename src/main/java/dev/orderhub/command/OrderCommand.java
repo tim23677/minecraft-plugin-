@@ -27,6 +27,9 @@ public final class OrderCommand implements CommandHandler {
           "create",
           "new",
           "list",
+          "offer",
+          "offers",
+          "buy",
           "mine",
           "market",
           "sell",
@@ -50,6 +53,7 @@ public final class OrderCommand implements CommandHandler {
   private static final java.util.Map<String, String> QUERIES =
       java.util.Map.ofEntries(
           java.util.Map.entry("market", "orderhub.market"),
+          java.util.Map.entry("offers", "orderhub.market"),
           java.util.Map.entry("sell", "orderhub.market"),
           java.util.Map.entry("info", "orderhub.market"),
           java.util.Map.entry("analytics", "orderhub.market"),
@@ -67,6 +71,7 @@ public final class OrderCommand implements CommandHandler {
   private final CreateFlow create;
   private volatile dev.orderhub.flow.CreateMenu createMenu;
   private volatile dev.orderhub.flow.ShoppingList shoppingList;
+  private volatile dev.orderhub.flow.OfferFlow offerFlow;
   private final DeliveryFlow delivery;
   private final Menus menus;
   private final ParcelFlow claims;
@@ -116,6 +121,11 @@ public final class OrderCommand implements CommandHandler {
   /** Verdrahtet {@code /order new}, das Erstellmenue. */
   public void createMenu(dev.orderhub.flow.CreateMenu menu) {
     this.createMenu = menu;
+  }
+
+  /** Verdrahtet {@code /order offer}, {@code offers} und {@code buy}: die Verkaufsangebote. */
+  public void offers(dev.orderhub.flow.OfferFlow flow) {
+    this.offerFlow = flow;
   }
 
   /** Verdrahtet {@code /order list}, die Einkaufsliste. */
@@ -202,6 +212,30 @@ public final class OrderCommand implements CommandHandler {
           }
         } else {
           player.sendMessage(s.messages(player).prefixed("general.usage-create"));
+        }
+      }
+      case "offer" -> {
+        if (need(player, "orderhub.create")) {
+          offer(player, args);
+        }
+      }
+      case "offers" -> {
+        if (need(player, "orderhub.market")) {
+          dev.orderhub.flow.OfferFlow flow = offerFlow;
+          if (flow == null) {
+            player.sendMessage(s.messages(player).prefixed("general.not-available"));
+          } else {
+            flow.market(
+                player,
+                args.length < 2
+                    ? null
+                    : String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length)));
+          }
+        }
+      }
+      case "buy" -> {
+        if (need(player, "orderhub.market")) {
+          buyOffer(player, args);
         }
       }
       case "list" -> {
@@ -382,6 +416,48 @@ public final class OrderCommand implements CommandHandler {
       return;
     }
     menus.openMarket(player, parsed.filter());
+  }
+
+  /** {@code /order offer <menge> <preis>|mine|cancel <id>}. */
+  private void offer(Player player, String[] args) {
+    dev.orderhub.flow.OfferFlow flow = offerFlow;
+    if (flow == null) {
+      player.sendMessage(s.messages(player).prefixed("general.not-available"));
+      return;
+    }
+    if (args.length == 2 && args[1].equalsIgnoreCase("mine")) {
+      flow.mine(player);
+    } else if (args.length == 3 && args[1].equalsIgnoreCase("cancel")) {
+      if (args[2].matches("[0-9]{1,18}")) {
+        flow.cancel(player, Long.parseLong(args[2]));
+      } else {
+        player.sendMessage(
+            s.messages(player).prefixed("general.invalid-number", Messages.text("input", args[2])));
+      }
+    } else if (args.length == 3) {
+      flow.create(player, args[1], args[2]);
+    } else {
+      player.sendMessage(s.messages(player).prefixed("offer.usage"));
+    }
+  }
+
+  /** {@code /order buy <id> [menge]}: ohne Menge wird alles gekauft, was das Angebot noch hat. */
+  private void buyOffer(Player player, String[] args) {
+    dev.orderhub.flow.OfferFlow flow = offerFlow;
+    if (flow == null) {
+      player.sendMessage(s.messages(player).prefixed("general.not-available"));
+      return;
+    }
+    if (args.length < 2 || args.length > 3 || !args[1].matches("[0-9]{1,18}")) {
+      player.sendMessage(s.messages(player).prefixed("offer.usage"));
+      return;
+    }
+    if (args.length == 3 && !args[2].matches("[0-9]{1,7}")) {
+      player.sendMessage(
+          s.messages(player).prefixed("general.invalid-number", Messages.text("input", args[2])));
+      return;
+    }
+    flow.buy(player, Long.parseLong(args[1]), args.length == 3 ? Integer.parseInt(args[2]) : -1);
   }
 
   private void openCreateMenu(Player player) {

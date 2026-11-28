@@ -182,7 +182,7 @@ public final class RecoveryService {
   private boolean earlyState(
       UnitOfWork uow, JournalEntry e, Counters c, List<RecoveryReport.Escalation> out) {
     switch (e.type()) {
-      case DELIVERY -> {
+      case DELIVERY, OFFER_CREATE -> {
         var hold = uow.holds().find(e.id());
         if (hold.isPresent()
             && hold.get().state() == dev.orderhub.storage.HoldRepository.State.HELD) {
@@ -217,7 +217,7 @@ public final class RecoveryService {
 
   private boolean itemsRemoved(
       UnitOfWork uow, JournalEntry e, Counters c, List<RecoveryReport.Escalation> out) {
-    if (e.type() == TxType.DELIVERY) {
+    if (e.type() == TxType.DELIVERY || e.type() == TxType.OFFER_CREATE) {
       DeliveryEngine.failWithReturn(uow, e, "recovered: items returned to supplier");
       c.itemsReturned++;
     } else {
@@ -230,7 +230,7 @@ public final class RecoveryService {
   private boolean committed(
       UnitOfWork uow, JournalEntry e, Counters c, List<RecoveryReport.Escalation> out) {
     switch (e.type()) {
-      case DELIVERY, TAX_PAYOUT -> {
+      case DELIVERY, TAX_PAYOUT, OFFER_BUY -> {
         ensureQueued(uow, e, PayoutRepository.Kind.PAYOUT);
         JournalSteps.to(uow, e, TxState.PAYOUT_PENDING, "recovered: resumed");
         c.committedResumed++;
@@ -252,7 +252,9 @@ public final class RecoveryService {
 
   private boolean payoutPending(
       UnitOfWork uow, JournalEntry e, Counters c, List<RecoveryReport.Escalation> out) {
-    if (e.type() == TxType.DELIVERY || e.type() == TxType.TAX_PAYOUT) {
+    if (e.type() == TxType.DELIVERY
+        || e.type() == TxType.TAX_PAYOUT
+        || e.type() == TxType.OFFER_BUY) {
       ensureQueued(uow, e, PayoutRepository.Kind.PAYOUT);
     }
     c.payoutsVerified++;

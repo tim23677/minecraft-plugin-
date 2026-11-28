@@ -29,6 +29,7 @@ public final class OrderAdminCommand implements CommandHandler {
           "list",
           "cancel",
           "cancel-item",
+          "cancel-offer",
           "cancel-player",
           "purge-expired",
           "transactions",
@@ -130,6 +131,11 @@ public final class OrderAdminCommand implements CommandHandler {
                       ? s.messages().prefixed("admin.cancelled", Messages.number("id", id))
                       : s.messages().prefixed("order.not-found", Messages.number("id", id)));
             });
+      }
+      case "cancel-offer" -> {
+        if (need(sender, "orderhub.admin.cancel")) {
+          cancelOffer(sender, args, actor);
+        }
       }
       case "cancel-item", "cancel-player" -> {
         if (need(sender, "orderhub.admin.cancel")) {
@@ -308,6 +314,49 @@ public final class OrderAdminCommand implements CommandHandler {
       default -> sender.sendMessage(s.messages(sender).prefixed("general.unknown-subcommand"));
     }
     return true;
+  }
+
+  private volatile dev.orderhub.tx.OfferEngine offerEngine;
+
+  /** Verdrahtet {@code /orderadmin cancel-offer}. */
+  public void offerEngine(dev.orderhub.tx.OfferEngine engine) {
+    this.offerEngine = engine;
+  }
+
+  /** {@code /orderadmin cancel-offer <id> confirm <reason>}: der Rest geht an den Verkaeufer. */
+  private void cancelOffer(CommandSender sender, String[] args, String actor) {
+    dev.orderhub.tx.OfferEngine engine = offerEngine;
+    if (engine == null) {
+      sender.sendMessage(s.messages(sender).prefixed("general.not-available"));
+      return;
+    }
+    if (args.length < 2 || !args[1].matches("[0-9]{1,18}")) {
+      sender.sendMessage(
+          s.messages(sender)
+              .prefixed(
+                  "general.invalid-number",
+                  Messages.text("input", args.length < 2 ? "" : args[1])));
+      return;
+    }
+    String reason = confirmedReason(sender, args, 2);
+    if (reason == null) {
+      return;
+    }
+    long id = Long.parseLong(args[1]);
+    async(
+        sender,
+        () -> {
+          var r = engine.cancel(id, actor, null, true, reason);
+          reply(
+              sender,
+              r.status() == dev.orderhub.tx.OfferEngine.CancelStatus.CANCELLED
+                  ? s.messages()
+                      .prefixed(
+                          "offer.cancelled",
+                          Messages.number("id", id),
+                          Messages.number("returned", r.returned()))
+                  : s.messages().prefixed("offer.not-found", Messages.number("id", id)));
+        });
   }
 
   private void review(CommandSender sender, String[] args, String actor) {
