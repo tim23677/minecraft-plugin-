@@ -18,9 +18,9 @@ Alles liegt in `sim/` und ist mit `sim/run.sh` wiederholbar (`SIM_DB=mariadb sim
 
 | Lauf | Ergebnis |
 |---|---|
-| SQLite, Befehle, Rechte, Ereignisse, Neustart, Konfiguration | 178 von 178 bestanden |
+| SQLite, Befehle, Rechte, Ereignisse, Neustart, Konfiguration | 183 von 183 bestanden |
 | SQLite, harter Absturz (SIGKILL) während einer Lieferung, Recovery (`tools/e2e`) | 17 von 17 bestanden |
-| MariaDB, gleiche Prüfungen | 178 von 178 bestanden |
+| MariaDB, gleiche Prüfungen | 183 von 183 bestanden |
 | `./gradlew spotlessApply build -x dependencyCheckAnalyze` | erfolgreich, 1310 bestandene Testzeilen, 0 Fehler |
 | `./gradlew integrationTest` (MariaDB 11.4 im Docker-Container) | erfolgreich, 68 bestanden, 1 übersprungen (`aFailedStepLeavesNothingBehindOnSqlite`, gilt nur für SQLite) |
 
@@ -48,7 +48,7 @@ Preisfilter im Markt (`min=`, `max=`, auch zusammen mit Sortierung und Suchtext,
 
 ## Neu in der dritten Runde
 
-Auf dem echten Server geprüft: Notiz und bevorzugte Lieferanten bei `/order create` (Eintrag in `order_notes` und `order_suppliers`, Anzeige in `/order info`), unbekannter Lieferant wird abgelehnt, `/order new` öffnet das Erstellmenü, `/order template share` und `import` mit Code, Ablehnung von `note=` in Vorlagen. Nur durch Unit- und Integrationstests abgedeckt, nicht im Simulationslauf: Verlängerungsgebühr, Steuerkonto, Review-Menü, Sprache je Spieler (die Simulation läuft mit englischer Server-Sprache und Bots ohne eigene Client-Sprache).
+Auf dem echten Server geprüft: Einkaufsliste (`/order list add|show|remove|clear`), Notiz und bevorzugte Lieferanten bei `/order create` (Eintrag in `order_notes` und `order_suppliers`, Anzeige in `/order info`), unbekannter Lieferant wird abgelehnt, `/order new` öffnet das Erstellmenü, `/order template share` und `import` mit Code, Ablehnung von `note=` in Vorlagen. Nur durch Unit- und Integrationstests abgedeckt, nicht im Simulationslauf: Verlängerungsgebühr, Steuerkonto, Review-Menü, Sprache je Spieler (die Simulation läuft mit englischer Server-Sprache und Bots ohne eigene Client-Sprache).
 
 ## Gefundene Fehler
 
