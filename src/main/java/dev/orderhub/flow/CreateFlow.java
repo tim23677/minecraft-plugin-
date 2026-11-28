@@ -305,6 +305,15 @@ public final class CreateFlow {
     return cooldown.purgeExpired(s.settings().get().createCooldownSeconds());
   }
 
+  /** Belegt den Erstell-Cooldown. {@code 0}: frei, sonst die Wartezeit in Millisekunden. */
+  long cooldownWait(UUID player) {
+    return cooldown.tryAcquire(player, s.settings().get().createCooldownSeconds());
+  }
+
+  void releaseCooldown(UUID player) {
+    cooldown.release(player);
+  }
+
   int cooldownSize() {
     return cooldown.size();
   }

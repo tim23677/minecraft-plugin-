@@ -269,10 +269,20 @@ public final class ShoppingList implements org.bukkit.event.Listener {
     s.menus().open(player, confirm);
   }
 
-  private record Outcome(Entry entry, OrderService.CreateResult result) {}
+  private record Outcome(Entry entry, OrderService.CreateResult result, String status) {}
 
   private void run(Player player, List<Entry> entries, int feeBp, boolean exempt, int maxOpen) {
     UUID owner = player.getUniqueId();
+    // Die Liste umgeht den Erstell-Cooldown nicht: ein Absenden zaehlt wie eine Erstellung.
+    long waitMillis = create.cooldownWait(owner);
+    if (waitMillis > 0) {
+      player.sendMessage(
+          s.messages(player)
+              .prefixed("create.cooldown", Messages.number("seconds", (waitMillis + 999) / 1000)));
+      return;
+    }
+    int factor = s.settings().get().priceDeviationFactor();
+    boolean checkPrice = factor > 0 && !player.hasPermission("orderhub.bypass.price-check");
     Async.supply(
         s.scheduler(),
         s.logger(),
@@ -280,6 +290,21 @@ public final class ShoppingList implements org.bukkit.event.Listener {
         () -> {
           List<Outcome> outcomes = new ArrayList<>();
           for (Entry e : entries) {
+            if (checkPrice) {
+              // Gleiche Plausibilitaetspruefung wie bei /order create, fuer jeden Eintrag.
+              var rec =
+                  s.insights()
+                      .market(e.snapshot().itemKey(), 7, System.currentTimeMillis())
+                      .recommendation();
+              var deviation =
+                  rec.isPresent()
+                      ? PriceCheck.check(e.unit(), rec.get().median(), factor)
+                      : PriceCheck.Deviation.NONE;
+              if (deviation != PriceCheck.Deviation.NONE) {
+                outcomes.add(new Outcome(e, null, "PRICE_" + deviation.name()));
+                break;
+              }
+            }
             long cost = Money.multiply(e.unit(), e.quantity());
             long fee = s.orders().quoteCreateFee(cost, exempt, feeBp);
             OrderService.CreateResult r =
@@ -294,7 +319,7 @@ public final class ShoppingList implements org.bukkit.event.Listener {
                     exempt,
                     fee,
                     maxOpen);
-            outcomes.add(new Outcome(e, r));
+            outcomes.add(new Outcome(e, r, r.status().name()));
             if (r.status() != OrderService.CreateStatus.CREATED) {
               break; // das Geld reicht nicht oder ein Limit ist erreicht: keine weiteren Versuche
             }
@@ -310,9 +335,9 @@ public final class ShoppingList implements org.bukkit.event.Listener {
     int created = 0;
     long escrow = 0;
     List<Entry> left = new ArrayList<>(entries);
-    OrderService.CreateStatus stop = null;
+    String stop = null;
     for (Outcome o : outcomes) {
-      if (o.result().status() == OrderService.CreateStatus.CREATED) {
+      if (o.result() != null && o.result().status() == OrderService.CreateStatus.CREATED) {
         created++;
         escrow += o.result().escrow();
         left.remove(o.entry());
@@ -324,8 +349,11 @@ public final class ShoppingList implements org.bukkit.event.Listener {
             o.entry().unit(),
             o.result());
       } else {
-        stop = o.result().status();
+        stop = o.status();
       }
+    }
+    if (created == 0) {
+      create.releaseCooldown(player.getUniqueId());
     }
     List<Entry> list = lists.get(player.getUniqueId());
     if (list != null) {
@@ -341,6 +369,6 @@ public final class ShoppingList implements org.bukkit.event.Listener {
                 Messages.number("created", created),
                 Messages.number("count", entries.size()),
                 Messages.text("total", Money.format(escrow)),
-                Messages.text("reason", stop == null ? "-" : stop.name())));
+                Messages.text("reason", stop == null ? "-" : stop)));
   }
 }

@@ -4,7 +4,8 @@
 
 Added
 
-- `language-per-player` (default off): chat messages follow the language of the player's game client
+- Shopping list `/order list add <quantity> <price> [options]|show|remove <nr>|clear|submit`: collect up to 10 items, one confirmation with total and fees, then one order per entry (each with its own journal entry). If the money runs out, the orders already created stay, the rest is not charged and stays on the list
+- `language-per-player` (default off): chat messages and menu titles follow the language of the player's game client
 - Create menu `/order new` (also reachable from the main menu): quantity, price, minimum durability, enchantment tolerance, auto-claim and note in one menu, "Create" leads to the usual confirmation with total and fee
 - Review menu `/orderadmin review menu`: entries in manual review as a list, outcome (paid, refund, discard) with a reason typed in chat and a confirmation, rights checked at every step
 - Fee for automatic renewal (`fees.renewal-fee-bp`, default 0): charged to the owner at each renewal, recorded in the journal as `RENEW_FEE`. If the owner cannot pay, the order expires and the escrow is refunded. If the economy is unavailable the order stays as it is and is tried again

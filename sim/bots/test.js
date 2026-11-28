@@ -267,6 +267,11 @@ async function phaseCommands() {
   const wm = nextWindow(p);
   p.chat('/order new');
   try { await wm; record('/order new oeffnet das Erstellmenue', true); await p.closeWindow(p.currentWindow); } catch (e) { record('/order new oeffnet das Erstellmenue', false, e.message); }
+  await check('/order list (leer)', p, '/order list', { msg: /empty/ });
+  await check('/order list add 2 5', p, '/order list add 2 5', { msg: /Added to your shopping list \(1 of 10\)/ });
+  await check('/order list show', p, '/order list show', { msg: /1\) 2x.*All together 10\.00/s });
+  await check('/order list remove 9', p, '/order list remove 9', { msg: /not an entry/ });
+  await check('/order list clear', p, '/order list clear', { msg: /cleared/ });
   await check('/order template save shared 3 9', p, '/order template save shared 3 9', { msg: /shared/ });
   const sh = await check('/order template share shared', p, '/order template share shared', { msg: /Code [A-Z2-9]{8}/ });
   const code = (sh.text.match(/Code ([A-Z2-9]{8})/) || [])[1];

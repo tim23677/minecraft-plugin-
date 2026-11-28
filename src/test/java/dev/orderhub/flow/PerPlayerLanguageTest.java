@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.orderhub.bootstrap.Messages;
 import java.util.Locale;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
 
 /** Sprache je Spieler nach Client-Sprache: nur wenn eingeschaltet, sonst Serversprache. */
@@ -12,7 +13,9 @@ class PerPlayerLanguageTest extends FlowTestBase {
 
   private String send(java.util.function.Function<Messages, net.kyori.adventure.text.Component> f) {
     supplier.sendMessage(f.apply(services.messages(supplier)));
-    return PlainTextComponentSerializer.plainText().serialize(supplier.nextComponentMessage());
+    net.kyori.adventure.text.Component sent = supplier.nextComponentMessage();
+    assertThat(sent).isNotNull();
+    return PlainTextComponentSerializer.plainText().serialize(sent);
   }
 
   @Test
@@ -61,9 +64,7 @@ class PerPlayerLanguageTest extends FlowTestBase {
   void menuTitlesAndButtonsFollowTheClientLanguageToo() {
     services.messages().perPlayer(true, dir, getClass().getClassLoader());
     supplier.setLocale(Locale.GERMAN);
-    supplier
-        .getInventory()
-        .setItemInMainHand(new org.bukkit.inventory.ItemStack(org.bukkit.Material.DIAMOND));
+    supplier.getInventory().setItemInMainHand(new ItemStack(org.bukkit.Material.DIAMOND));
     ChatInput chat = new ChatInput(scheduler, () -> "cancel", nanos::incrementAndGet);
 
     new CreateMenu(services, chat, new CreateFlow(services, chat)).open(supplier);
@@ -71,8 +72,11 @@ class PerPlayerLanguageTest extends FlowTestBase {
     String title =
         PlainTextComponentSerializer.plainText().serialize(supplier.getOpenInventory().title());
     assertThat(title).isEqualTo("Neuer Auftrag");
-    var create = top().getItem(CreateMenu.CREATE).getItemMeta().displayName();
-    assertThat(PlainTextComponentSerializer.plainText().serialize(create))
+    ItemStack createButton = top().getItem(CreateMenu.CREATE);
+    assertThat(createButton).isNotNull();
+    net.kyori.adventure.text.Component name = createButton.getItemMeta().displayName();
+    assertThat(name).isNotNull();
+    assertThat(PlainTextComponentSerializer.plainText().serialize(name))
         .isEqualTo("Auftrag erstellen");
   }
 }

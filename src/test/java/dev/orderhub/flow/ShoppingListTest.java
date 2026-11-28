@@ -181,4 +181,21 @@ class ShoppingListTest extends FlowTestBase {
     assertThat(h.economy.balance(player)).isEqualTo(after);
     assertThat(h.storage.snapshot().orders()).hasSize(1);
   }
+
+  @Test
+  void aSecondSubmitInsideTheCooldownCreatesNothing() {
+    add("1", "10");
+    list.handle(supplier, new String[] {"list", "submit"});
+    click(ConfirmMenu.CONFIRM_SLOT);
+    assertThat(h.storage.snapshot().orders()).hasSize(1);
+    add("1", "10");
+    messages();
+
+    list.handle(supplier, new String[] {"list", "submit"});
+    click(ConfirmMenu.CONFIRM_SLOT);
+
+    assertThat(h.storage.snapshot().orders()).hasSize(1);
+    assertThat(messages()).contains("Please wait");
+    assertThat(list.size(player)).isEqualTo(1);
+  }
 }
